@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "juSAR"
+version = "0.0.1"
+description = "Placeholder for juSAR - Juuri for SAR and SAtellite data."
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "MIT"}
+authors = [
+    {name = "kactlabs"}
+]
+
+[project.urls]
+Homepage = "https://github.com/kactlabs/juSAR"
