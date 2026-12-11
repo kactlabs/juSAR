@@ -21,6 +21,7 @@ v0.1.0 is early and the API may change. Implemented so far:
 | Rules | `PART_OF` and `DERIVED_FROM` are transitive. `ACQUIRED_BY` and `IN_MODE` are functional, and `IN_MODE` allows at most one per acquisition |
 | InSAR check | `is_insar_pair()` and `insar_pair_problems()` check that two acquisitions share track and mode |
 | Standards mapping | Ontology terms mapped to STAC `sar:` / `sat:` / `product:` / `instrument:` fields and CEOS CARD4L NRB v5.5 items |
+| Ontology releases | `sar_schema()` versions the store by ontology release, `upgrade()` runs each release's migrate step, and `stale_scenes()` lists the scenes to re-ingest |
 | EO ontology import | `load_turtle()` and `load_shacl()` layer existing OWL/Turtle ontologies and SHACL shapes on top of `sar` |
 
 Not built yet: STAC and Sentinel-1 SAFE ingest, geometry and numeric facts, coverage and lineage queries, reasoner plugins, export. See `juSAR-library-requirements.md` for the plan.
@@ -31,7 +32,7 @@ Not built yet: STAC and Sentinel-1 SAFE ingest, geometry and numeric facts, cove
 import juuri as jr
 import jusar as js
 
-kg = jr.TripleStore(schema=jr.Schema([], {}, modules=[jr.CORE, js.SAR]))
+kg = jr.TripleStore(schema=js.sar_schema())   # CORE + SAR, schema version "sar-v1"
 
 kg.add("A1", "ON_TRACK", "T124", subject_type="Acquisition", object_type="Track")
 kg.add("A1", "IN_MODE", "IW", object_type="IW")
@@ -79,6 +80,22 @@ js.load_turtle(kg, "eo", path="eo-ontology.ttl")   # loaded as a module that req
 js.load_shacl(kg, path="shapes.ttl")               # shapes become constraints on the schema
 kg.unload_module("eo")
 ```
+
+## Ontology releases
+
+Each SAR ontology release is a Juuri schema version (`sar-v1`, ...), and every fact records the release it was added under. `upgrade()` moves a store to a newer release in one `migrate()` call: either every fact fits, or nothing changes. Modules you loaded on top of `sar` stay loaded.
+
+```python
+kg = jr.TripleStore(schema=js.sar_schema())
+kg.add("A1", "IN_MODE", "IW", subject_type="Acquisition", object_type="IW", source="scene1.json")
+
+js.upgrade(kg)              # [] while v1 is the only release
+js.stale_scenes(kg)         # {} until an upgrade; then {"scene1.json": ["sar-v1"]}
+```
+
+A store made with a plain `jr.Schema(...)` has no SAR version. Tell `upgrade()` which release it is on with `js.upgrade(kg, from_version="v1")`. After that, every earlier source shows as stale.
+
+Each release in `jusar.ontology.RELEASES` carries its notes and its migrate step, `classes={old class: new class}`. Downgrades raise `MigrationError`.
 
 ## Development
 

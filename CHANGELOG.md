@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `load_turtle()` loads an OWL/Turtle EO ontology as a module on top of `sar`, and `load_shacl()`
   adds SHACL shapes as constraints. Both go through Juuri's `import_turtle` and `import_shacl`.
 - `[rdf]` extra, which pulls `juuri[rdf]` for the two loaders.
+- Ontology releases as Juuri schema versions (FR-A7): `sar_schema()` builds a store schema versioned
+  `sar-<release>`, `RELEASES` lists each release with its notes and migrate step, `upgrade()` applies
+  the steps in one atomic `migrate()`, and `stale_scenes()` lists the scenes to re-ingest.
 
 ## [0.1.0] - 2026-12-11
 

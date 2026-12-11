@@ -4,6 +4,8 @@ from .checks import insar_pair_problems, is_insar_pair
 from .imports import as_module, load_shacl, load_turtle
 from .mapping import (DEPRECATED_STAC, MAPPING_VERSION, STANDARDS, STAC_VALUES, TABLE, UNMAPPED_STAC,
                       MappingError, TermMapping, for_ceos, for_stac, for_term, replacement, stac_class)
+from .releases import (RELEASES, MigrationError, Release, current_release, release, sar_schema,
+                       stale_scenes, upgrade)
 from .sar import (BANDS, DERIVED_PRODUCT_TYPES, MODES, POLARIZATIONS, PRODUCT_TYPES, SAR, VERSION,
                   band_class)
 
@@ -11,4 +13,6 @@ __all__ = ["SAR", "VERSION", "BANDS", "POLARIZATIONS", "MODES", "PRODUCT_TYPES",
            "band_class", "insar_pair_problems", "is_insar_pair",
            "MAPPING_VERSION", "STANDARDS", "TABLE", "UNMAPPED_STAC", "DEPRECATED_STAC", "STAC_VALUES",
            "MappingError", "TermMapping", "for_term", "for_stac", "for_ceos", "replacement", "stac_class",
-           "as_module", "load_turtle", "load_shacl"]
+           "as_module", "load_turtle", "load_shacl",
+           "RELEASES", "Release", "MigrationError", "release", "current_release", "sar_schema", "upgrade",
+           "stale_scenes"]
