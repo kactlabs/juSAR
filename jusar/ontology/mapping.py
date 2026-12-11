@@ -1,0 +1,164 @@
+"""Mapping from juSAR ontology terms to STAC fields and CEOS ARD terms (FR-A6).
+
+The table is versioned with the ontology: MAPPING_VERSION always equals the
+ontology VERSION, so a mapping change ships as an ontology release.
+
+Sources:
+  STAC SAR extension v1.3.2         https://stac-extensions.github.io/sar/v1.3.2/schema.json
+  STAC Satellite extension v1.2.0   https://stac-extensions.github.io/sat/v1.2.0/schema.json
+  STAC Product extension v1.1.0     https://stac-extensions.github.io/product/v1.1.0/schema.json
+  STAC Instruments extension v0.2.0 https://stac-extensions.github.io/instruments/v0.2.0/schema.json
+  CEOS CARD4L Normalised Radar Backscatter (NRB) PFS v5.5
+"""
+
+from dataclasses import dataclass
+from typing import Dict, List, Mapping, Optional, Tuple
+
+from .sar import BANDS, MODES, POLARIZATIONS, PRODUCT_TYPES, VERSION, band_class
+
+MAPPING_VERSION = VERSION
+
+STANDARDS: Mapping[str, str] = {
+    "stac:sar": "https://stac-extensions.github.io/sar/v1.3.2/schema.json",
+    "stac:sat": "https://stac-extensions.github.io/sat/v1.2.0/schema.json",
+    "stac:product": "https://stac-extensions.github.io/product/v1.1.0/schema.json",
+    "stac:instruments": "https://stac-extensions.github.io/instruments/v0.2.0/schema.json",
+    "ceos:nrb": "CEOS CARD4L Normalised Radar Backscatter PFS v5.5",
+}
+
+# STAC fields deprecated by the SAR extension v1.3.2, mapped to their replacements.
+DEPRECATED_STAC: Mapping[str, str] = {
+    "sar:product_type": "product:type",
+    "sar:instrument_mode": "instrument:modes",
+}
+
+
+class MappingError(ValueError):
+    """A STAC field or value has no juSAR ontology term."""
+
+
+@dataclass(frozen=True)
+class TermMapping:
+    """One ontology term and the standard terms that mean the same thing.
+
+    term: an ontology class or relation name.
+    kind: "class" or "relation".
+    stac: STAC field names that carry this term. Deprecated fields come after their replacement.
+    ceos: CEOS CARD4L NRB items, as "<item number> <item name>[: <sub-item>]".
+    """
+
+    term: str
+    kind: str
+    stac: Tuple[str, ...] = ()
+    ceos: Tuple[str, ...] = ()
+
+
+TABLE: Tuple[TermMapping, ...] = (
+    TermMapping("Acquisition", "class", ("datetime",), ("1.6 Source Data Attributes",)),
+    TermMapping("Platform", "class", ("platform", "sat:platform_international_designator"),
+                ("1.6.2 Instrument: Satellite name",)),
+    TermMapping("Sensor", "class", ("instruments",), ("1.6.2 Instrument: Instrument name",)),
+    TermMapping("Product", "class", ("id",), ("1.6.6 Source Data Processing Information: Product ID",)),
+    TermMapping("ProductType", "class", ("product:type", "sar:product_type"), ("1.3 Product type",)),
+    TermMapping("ProcessingStep", "class", (), ("1.6.6 Source Data Processing Information",)),
+    TermMapping("Algorithm", "class", (), ("3.4 Radiometric Terrain Correction Algorithms",
+                                           "4.1 Geometric Correction Algorithms")),
+    TermMapping("Footprint", "class", ("geometry", "bbox"), ()),
+    TermMapping("Track", "class", ("sat:relative_orbit",), ()),
+    TermMapping("Orbit", "class", ("sat:absolute_orbit",), ("1.6.5 Source Data Orbit Information",)),
+    TermMapping("FrequencyBand", "class", ("sar:frequency_band",),
+                ("1.6.4 Source Data Acquisition Parameters: Radar band",)),
+    TermMapping("ImagingMode", "class", ("instrument:modes", "sar:instrument_mode"),
+                ("1.6.4 Source Data Acquisition Parameters: Observation mode",)),
+    TermMapping("Polarization", "class", ("sar:polarizations",),
+                ("1.6.4 Source Data Acquisition Parameters: Polarization(s)",
+                 "3.1 Backscatter Measurements: Polarization")),
+    TermMapping("ACQUIRED_BY", "relation", ("platform",), ("1.6.2 Instrument: Satellite name",)),
+    TermMapping("CARRIES", "relation", ("instruments",), ("1.6.2 Instrument",)),
+    TermMapping("IN_BAND", "relation", ("sar:frequency_band",),
+                ("1.6.4 Source Data Acquisition Parameters: Radar band",)),
+    TermMapping("IN_MODE", "relation", ("instrument:modes", "sar:instrument_mode"),
+                ("1.6.4 Source Data Acquisition Parameters: Observation mode",)),
+    TermMapping("HAS_POLARIZATION", "relation", ("sar:polarizations",),
+                ("1.6.4 Source Data Acquisition Parameters: Polarization(s)",)),
+    TermMapping("HAS_PRODUCT_TYPE", "relation", ("product:type", "sar:product_type"), ("1.3 Product type",)),
+    TermMapping("ON_TRACK", "relation", ("sat:relative_orbit",), ()),
+    TermMapping("COVERS", "relation", ("geometry",), ()),
+    TermMapping("DERIVED_FROM", "relation", ("links[rel=derived_from]",), ("1.6 Source Data Attributes",)),
+    TermMapping("PROCESSED_WITH", "relation", (),
+                ("1.6.6 Source Data Processing Information: Software version",)),
+)
+
+# STAC fields of the sar and sat extensions that no ontology term holds yet, with the requirement that adds them.
+UNMAPPED_STAC: Mapping[str, str] = {
+    "sar:center_frequency": "FR-C4 numeric parameters with units",
+    "sar:bandwidth": "FR-C4 numeric parameters with units",
+    "sar:resolution_range": "FR-C4 numeric parameters with units",
+    "sar:resolution_azimuth": "FR-C4 numeric parameters with units",
+    "sar:pixel_spacing_range": "FR-C4 numeric parameters with units",
+    "sar:pixel_spacing_azimuth": "FR-C4 numeric parameters with units",
+    "sar:looks_range": "FR-C4 numeric parameters with units",
+    "sar:looks_azimuth": "FR-C4 numeric parameters with units",
+    "sar:looks_equivalent_number": "FR-C4 numeric parameters with units",
+    "sar:observation_direction": "no ontology term for antenna pointing yet",
+    "sar:relative_burst": "no ontology term for bursts yet",
+    "sar:beam_ids": "no ontology term for beams yet",
+    "sat:orbit_state": "no ontology term for pass direction yet (needed by FR-D1 orbit filter)",
+    "sat:orbit_cycle": "no ontology term for repeat cycles yet",
+    "sat:orbit_state_vectors": "no ontology term for state vectors yet",
+    "sat:anx_datetime": "FR-C3 UTC datetimes",
+    "sat:acquisition_station": "no ontology term for ground stations yet",
+    "sat:osv": "no ontology term for orbit files yet",
+}
+
+# STAC values -> ontology classes, for fields whose values are controlled vocabularies.
+_BAND_VALUES: Dict[str, str] = {b: band_class(b) for b in BANDS}
+_POL_VALUES: Dict[str, str] = {p: p for p in POLARIZATIONS}
+_MODE_VALUES: Dict[str, str] = {m: m for m in MODES}
+_PRODUCT_VALUES: Dict[str, str] = {t: t for t in PRODUCT_TYPES}
+
+STAC_VALUES: Mapping[str, Mapping[str, str]] = {
+    "sar:frequency_band": _BAND_VALUES,
+    "sar:polarizations": _POL_VALUES,
+    "instrument:modes": _MODE_VALUES,
+    "sar:instrument_mode": _MODE_VALUES,
+    "product:type": _PRODUCT_VALUES,
+    "sar:product_type": _PRODUCT_VALUES,
+}
+
+
+def stac_class(field: str, value: str) -> str:
+    """The ontology class for a controlled STAC value, e.g. ("sar:frequency_band", "C") -> "CBand".
+
+    Raises MappingError for a field without a vocabulary or a value the ontology lacks
+    (for example band "Ku" or product type "RTC"). Nothing is guessed.
+    """
+    values = STAC_VALUES.get(field)
+    if values is None:
+        raise MappingError(f"STAC field '{field}' has no value vocabulary; known: {sorted(STAC_VALUES)}")
+    if value not in values:
+        raise MappingError(f"STAC {field}='{value}' has no juSAR class; known: {sorted(values)}")
+    return values[value]
+
+
+def for_term(term: str) -> TermMapping:
+    """The mapping row for an ontology term. Raises MappingError if the term is not in the table."""
+    for row in TABLE:
+        if row.term == term:
+            return row
+    raise MappingError(f"ontology term '{term}' is not in the mapping table")
+
+
+def for_stac(field: str) -> List[TermMapping]:
+    """The mapping rows that use a STAC field. A deprecated field also matches its replacement's rows."""
+    return [row for row in TABLE if field in row.stac]
+
+
+def for_ceos(item: str) -> List[TermMapping]:
+    """The mapping rows whose CEOS reference starts with `item`, e.g. "1.6.4"."""
+    return [row for row in TABLE if any(ref.startswith(item) for ref in row.ceos)]
+
+
+def replacement(field: str) -> Optional[str]:
+    """The current STAC field for a deprecated one, or None if `field` is not deprecated."""
+    return DEPRECATED_STAC.get(field)

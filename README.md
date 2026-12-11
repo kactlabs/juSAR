@@ -20,6 +20,8 @@ v0.1.0 is early and the API may change. Implemented so far:
 | Relations | `CARRIES`, `ACQUIRED_BY`, `IN_MODE`, `HAS_POLARIZATION`, `ON_TRACK`, `COVERS`, `DERIVED_FROM`, `PROCESSED_WITH`, `OBSERVES`, `DETECTED`, `PART_OF`, `OPERATED_BY`, `DESCRIBED_IN`, `IN_BAND`, `HAS_PRODUCT_TYPE` |
 | Rules | `PART_OF` and `DERIVED_FROM` are transitive. `ACQUIRED_BY` and `IN_MODE` are functional, and `IN_MODE` allows at most one per acquisition |
 | InSAR check | `is_insar_pair()` and `insar_pair_problems()` check that two acquisitions share track and mode |
+| Standards mapping | Ontology terms mapped to STAC `sar:` / `sat:` / `product:` / `instrument:` fields and CEOS CARD4L NRB v5.5 items |
+| EO ontology import | `load_turtle()` and `load_shacl()` layer existing OWL/Turtle ontologies and SHACL shapes on top of `sar` |
 
 Not built yet: STAC and Sentinel-1 SAFE ingest, geometry and numeric facts, coverage and lineage queries, reasoner plugins, export. See `juSAR-library-requirements.md` for the plan.
 
@@ -50,6 +52,32 @@ Add your own classes as a Juuri module that requires `sar`. Load and unload it a
 ext = jr.SchemaBuilder().cls("NisarMode", parent="ImagingMode").module("nisar", requires=["sar"])
 kg.load_module(ext)
 kg.unload_module("nisar")
+```
+
+## Mapping to STAC and CEOS
+
+`jusar.ontology.TABLE` maps each ontology term to the STAC fields and CEOS CARD4L NRB v5.5 items that carry it. Its version, `MAPPING_VERSION`, always equals the ontology version.
+
+```python
+from jusar.ontology import for_term, for_stac, stac_class, UNMAPPED_STAC
+
+for_term("IN_BAND").stac                   # ('sar:frequency_band',)
+for_term("IN_BAND").ceos                   # ('1.6.4 Source Data Acquisition Parameters: Radar band',)
+stac_class("sar:frequency_band", "C")      # 'CBand'
+stac_class("sar:frequency_band", "Ku")     # raises MappingError: the ontology has no Ku band
+UNMAPPED_STAC["sar:center_frequency"]      # 'FR-C4 numeric parameters with units'
+```
+
+`sar:product_type` and `sar:instrument_mode` are deprecated in the STAC SAR extension. They map to the same terms as their replacements, `product:type` and `instrument:modes`.
+
+## Loading existing EO ontologies
+
+Needs `pip install juSAR[rdf]`. Classes are matched to the SAR ontology by name. A parent class, domain, range or rule that disagrees with `sar` raises `SchemaError`.
+
+```python
+js.load_turtle(kg, "eo", path="eo-ontology.ttl")   # loaded as a module that requires "sar"
+js.load_shacl(kg, path="shapes.ttl")               # shapes become constraints on the schema
+kg.unload_module("eo")
 ```
 
 ## Development
