@@ -110,7 +110,8 @@ def _v2(b: SchemaBuilder) -> None:
     b.relation("ACQUIRED_AT", "Acquisition", "Instant", functional=True)
     b.relation("STARTS_AT", "Acquisition", "Instant", functional=True)
     b.relation("ENDS_AT", "Acquisition", "Instant", functional=True)
-    b.relation("HAS_GEOMETRY", "Footprint", "Geometry", functional=True)
+    # Footprints and areas of interest both have a geometry (FR-C1), so the domain is Entity.
+    b.relation("HAS_GEOMETRY", "Entity", "Geometry", functional=True)
     # Absolute orbit of an acquisition (sat:absolute_orbit, SAFE orbitNumber), for FR-B2.
     b.relation("ON_ORBIT", "Acquisition", "Orbit", functional=True)
 

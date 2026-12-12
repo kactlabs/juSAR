@@ -3,12 +3,12 @@
 Each function takes the reader's error class, so a failure names the right reader.
 """
 
-import json
 import re
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
-from typing import Any, List, Tuple
+from typing import Any, Tuple
 
+from ..geo import Area, GeometryError
 from .common import ReaderError
 
 _RFC3339 = re.compile(
@@ -48,40 +48,14 @@ def _instant(value: Any, where: str, field: str, error: type) -> Tuple[datetime,
     return base, (fraction or "").rstrip("0")
 
 
-def _position(p: Any, where: str, error: type) -> List[float]:
-    if not isinstance(p, list) or len(p) not in (2, 3) or \
-            not all(isinstance(c, (int, float)) and not isinstance(c, bool) for c in p):
-        raise error(where, f"geometry position must be [lon, lat] or [lon, lat, height], got {p!r}")
-    lon, lat = p[0], p[1]
-    if not (-180 <= lon <= 180 and -90 <= lat <= 90):
-        raise error(where, f"geometry position {p!r} is outside WGS84 lon/lat ranges")
-    return p
-
-
-def _polygon(rings: Any, where: str, error: type) -> None:
-    if not isinstance(rings, list) or not rings:
-        raise error(where, "a Polygon needs at least one linear ring")
-    for ring in rings:
-        if not isinstance(ring, list) or len(ring) < 4:
-            raise error(where, "a linear ring needs at least 4 positions")
-        for p in ring:
-            _position(p, where, error)
-        if ring[0] != ring[-1]:
-            raise error(where, "a linear ring must end at its first position")
-
-
 def canonical_geometry(geometry: Any, where: str, error: type = ReaderError) -> str:
-    """A Polygon or MultiPolygon GeoJSON geometry (WGS84) as canonical, compact JSON text."""
-    if not isinstance(geometry, dict):
+    """A WGS84 Polygon or MultiPolygon (GeoJSON dict, WKT text or jusar.geo.Area) as canonical GeoJSON text.
+
+    See jusar.geo for what is checked.
+    """
+    if geometry is None or isinstance(geometry, (list, tuple, int, float)):
         raise error(where, f"geometry must be a GeoJSON object, got {geometry!r}")
-    kind, coords = geometry.get("type"), geometry.get("coordinates")
-    if kind == "Polygon":
-        _polygon(coords, where, error)
-    elif kind == "MultiPolygon":
-        if not isinstance(coords, list) or not coords:
-            raise error(where, "a MultiPolygon needs at least one polygon")
-        for poly in coords:
-            _polygon(poly, where, error)
-    else:
-        raise error(where, f"geometry type {kind!r} is not supported: footprints must be Polygon or MultiPolygon")
-    return json.dumps({"type": kind, "coordinates": coords}, separators=(",", ":"), sort_keys=True)
+    try:
+        return Area.parse(geometry).text
+    except GeometryError as exc:
+        raise error(where, str(exc)) from exc

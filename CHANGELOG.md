@@ -21,6 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `parse()`. `Reader.ingest()` gives it the shared error handling, dry run and replace. `SceneBuilder` makes
   the standard scene entities and facts and checks values against the ontology. Readers can be registered
   by name (`register`, `get`, `ingest`). The STAC and SAFE readers are now `StacReader` and `SafeReader`.
+- Spatial filters `intersects`, `within` and `contains` with a spatial index (FR-C2): `SpatialIndex`
+  (an STR-packed R-tree over every geometry), `spatial_filter()` for entity lists, query rows and
+  `QueryResult`s, `spatial_query()`, and `geometry_for()`, which finds the geometry of acquisitions and
+  products through `COVERS` and `DERIVED_FROM`.
+- Footprints and areas of interest as WGS84 polygons from GeoJSON or WKT (FR-C1): `Area`, `aoi()`,
+  `add_aoi()`, `geometry_of()`, `footprint_of()` and `footprints()` in `jusar.geo`. Every reader's
+  footprints use the same checks and canonical text.
 - Commercial and new-mission metadata (FR-B7). Capella, ICEYE and Umbra STAC Items ingest through
   `ingest_stac()`. `ingest_nisar()` reads NISAR granule metadata (UMM-G JSON from NASA CMR) for RSLC,
   GSLC and GCOV products. It rejects pair products.
@@ -57,6 +64,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the steps in one atomic `migrate()`, and `stale_scenes()` lists the scenes to re-ingest.
 
 ### Changed
+- `HAS_GEOMETRY` takes any entity as subject (footprints and AOIs). Geometry text is canonical: coordinates
+  are floats, heights are dropped, and a ring must enclose an area with 3 distinct positions.
 - Imaging modes are matched in any letter case and named by their class (`spotlight` and `SPOTLIGHT` are
   the `Spotlight` entity).
 - Platform and mission names are lower-cased by every reader (`ICEYE-X31` is `iceye-x31`).

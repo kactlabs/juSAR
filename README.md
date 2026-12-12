@@ -25,11 +25,13 @@ v0.1.0 is early and the API may change. Implemented so far:
 | STAC ingest | `ingest_stac()` reads STAC Items (dict, file or folder) into the graph with no LLM call |
 | SAFE ingest | `ingest_safe()` reads Sentinel-1 SAFE products (folder, manifest or zip) from `manifest.safe` and the annotation XML, with no LLM call |
 | Commercial and new missions | Capella, ICEYE and Umbra STAC Items through `ingest_stac()`; NISAR granule metadata (NASA CMR UMM-G) through `ingest_nisar()` |
+| Footprints and AOIs | `aoi()` reads WGS84 polygons from GeoJSON or WKT; `add_aoi()` stores an area of interest; `footprint_of()` and `geometry_of()` read polygons back |
+| Spatial filters | `intersects`, `within` and `contains` on any entity or query result, and a `SpatialIndex` (R-tree) for finding scenes in an area |
 | Reader interface | A new metadata format is one `Reader` subclass. `SceneBuilder` gives every reader the same scene shape |
 | Text extraction | `ingest_text()` extracts facts from papers, mission handbooks and event reports with an LLM and SAR-tuned prompts, checked against the SAR ontology |
 | EO ontology import | `load_turtle()` and `load_shacl()` layer existing OWL/Turtle ontologies and SHACL shapes on top of `sar` |
 
-Not built yet: spatial filters and numeric facts, coverage and lineage queries, reasoner plugins, export. See `juSAR-library-requirements.md` for the plan.
+Not built yet: numeric facts, coverage and lineage queries, reasoner plugins, export. See `juSAR-library-requirements.md` for the plan.
 
 ## Quick start
 
@@ -122,6 +124,63 @@ Both readers use the Item or product ID as the Juuri source. Re-ingesting a scen
 - **Not a conflict check.** Functional rules such as one mode per acquisition are not enforced on add. If another source still states the old mode, both modes remain, and `kg.conflicts()` reports them.
 
 Speed: Juuri's `remove_source()` rebuilds the whole store once per re-ingested scene. Its rebuild also compares a triple's provenance records pairwise. Facts every scene states, such as `sentinel-1a PART_OF sentinel-1`, therefore make each re-ingest slower as the store grows: about 0.26 s per scene on a 2,000-scene store. First ingest is not affected. Both costs need fixes in Juuri.
+
+## Footprints and areas of interest
+
+Footprints and areas of interest (AOIs) are WGS84 polygons. `js.aoi()` reads one from GeoJSON or WKT:
+
+```python
+aoi = js.aoi("toronto.geojson")      # also .json and .wkt files, GeoJSON dicts or text, WKT text
+aoi = js.aoi("POLYGON ((-79.6 43.6, -79.2 43.6, -79.2 43.85, -79.6 43.85, -79.6 43.6))")
+aoi.bbox                              # (-79.6, 43.6, -79.2, 43.85)
+aoi.to_wkt(), aoi.to_geojson()
+
+js.add_aoi(kg, "toronto", aoi)        # toronto (AreaOfInterest) HAS_GEOMETRY the polygon
+js.geometry_of(kg, "toronto")         # the Area back
+js.footprint_of(kg, "S1A_..._9F3C#acquisition")   # a scene's footprint, through COVERS
+js.footprints(kg)                     # every (acquisition, Area)
+```
+
+- **Accepted input:** GeoJSON `Polygon` and `MultiPolygon` geometries, a `Feature` holding one, or a `FeatureCollection`, whose polygons are combined into one MultiPolygon. WKT `POLYGON` and `MULTIPOLYGON`, with an optional `SRID=4326;` prefix.
+- **Storage:** a polygon is stored as a `Geometry` entity named by its canonical GeoJSON text. The same polygon gives the same entity whether it came as GeoJSON or WKT, with integer or decimal coordinates. Readers' footprints go through the same code, so an AOI drawn on a scene's footprint is the same entity.
+- **Checks:**
+  - each ring is closed, has at least 4 positions and 3 distinct ones, and encloses an area;
+  - each coordinate is a finite longitude in [-180, 180] and latitude in [-90, 90];
+  - anything else raises `GeometryError`.
+- **Heights** (a third coordinate) are dropped, because footprints are 2D.
+- **Not checked yet:** self-intersecting rings, and polygons that cross the antimeridian. Split those at 180°, as RFC 7946 asks.
+- **Replacing an AOI:** `add_aoi()` with a name already stored replaces that AOI's polygon. Its provenance source is `aoi:<name>` unless you pass `source=`.
+
+## Spatial filters
+
+Three predicates compare a geometry with an area, boundary included:
+
+| Op | True when |
+|---|---|
+| `intersects` | they share at least one point |
+| `within` | every point of the entity's geometry is in the area |
+| `contains` | every point of the area is in the entity's geometry |
+
+```python
+index = js.SpatialIndex(kg)                          # R-tree over every footprint and AOI
+index.acquisitions(aoi, "intersects")                # acquisitions whose footprint meets the AOI
+index.search(aoi, "within")                          # footprints and AOIs inside it
+
+# Filter the result of any query: a list of entities, query rows, or a QueryResult
+result = kg.query({"op": "match", "patterns": [{"subject": "?scene", "predicate": "IN_MODE", "object": "IW"}]})
+js.spatial_filter(kg, result, aoi, "intersects", var="?scene")
+js.spatial_query(kg, spec, aoi, "within", var="?scene")   # run and filter in one call
+
+js.intersects(a, b), js.within(a, b), js.contains(a, b)    # on Areas, GeoJSON or WKT
+```
+
+- **Which geometry:** the entity's own `HAS_GEOMETRY` (a footprint or an AOI); else the footprints it `COVERS` (an acquisition); else the footprints of what it is `DERIVED_FROM` (a product, or an interferogram made from two scenes). Several footprints count as one MultiPolygon. Entities with no geometry are dropped by a filter.
+- **Snapshot:** the index is a snapshot of the store. Call `index.rebuild()` after ingesting.
+- **Speed:** with 100,000 acquisitions, building the index takes about 1.1 s. Then a city-sized AOI query takes under 1 ms, and a 30°×20° area takes about 25 ms.
+- **Query limit:** a query's own `limit` applies before `spatial_query()` filters, so raise it when the area is selective. Putting spatial ops inside `query()` and `ask()` is FR-D6.
+- **Geometry model:** planar in longitude/latitude degrees, like GeoJSON. Holes and MultiPolygons are handled.
+- **Checked against shapely:** 4,632 random concave polygons with holes and MultiPolygons gave the same results as shapely's `intersects`, `covers` and `covered_by`.
+- **Antimeridian:** polygons that cross it are not handled.
 
 ## Commercial and new missions
 

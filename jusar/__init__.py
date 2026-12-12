@@ -2,13 +2,17 @@
 from juuri import OllamaEmbedder, OllamaLLM
 
 from .extract import ExtractPromptError, TextIngest, ingest_text, sar_llm
+from .geo import Area, GeometryError, add_aoi, aoi, footprint_of, footprints, geometry_of
+from .spatial import SpatialIndex, contains, geometry_for, intersects, spatial_filter, spatial_query, within
 from .ontology import (SAR, MappingError, MigrationError, insar_pair_problems, is_insar_pair, load_shacl,
                        load_turtle, sar_schema, stac_class, stale_scenes, upgrade)
 from .readers import (NisarError, ReaderError, SafeError, SafeIngest, StacError, StacIngest, ingest_nisar,
                       ingest_safe, ingest_stac, source_file)
 
 __version__ = "0.1.0"
-__all__ = ["SAR", "ExtractPromptError", "MappingError", "MigrationError", "NisarError", "OllamaEmbedder",
+__all__ = ["SAR", "Area", "GeometryError", "add_aoi", "aoi", "footprint_of", "footprints", "geometry_of",
+           "SpatialIndex", "contains", "geometry_for", "intersects", "spatial_filter", "spatial_query", "within",
+           "ExtractPromptError", "MappingError", "MigrationError", "NisarError", "OllamaEmbedder",
            "OllamaLLM", "ReaderError", "SafeError", "SafeIngest", "StacError", "StacIngest", "TextIngest",
            "ingest_nisar", "ingest_safe",
            "ingest_stac", "ingest_text", "insar_pair_problems", "is_insar_pair", "load_shacl", "load_turtle",
