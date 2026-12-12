@@ -14,7 +14,7 @@ Sources:
 from dataclasses import dataclass
 from typing import Dict, List, Mapping, Optional, Tuple
 
-from .sar import BANDS, MODES, POLARIZATIONS, PRODUCT_TYPES, VERSION, band_class
+from .sar import BANDS, MODES, ORBIT_STATES, POLARIZATIONS, PRODUCT_TYPES, VERSION, band_class
 
 MAPPING_VERSION = VERSION
 
@@ -55,6 +55,11 @@ class TermMapping:
 
 TABLE: Tuple[TermMapping, ...] = (
     TermMapping("Acquisition", "class", ("datetime",), ("1.6 Source Data Attributes",)),
+    TermMapping("OrbitState", "class", ("sat:orbit_state",),
+                ("1.6.5 Source Data Orbit Information: Pass direction",)),
+    TermMapping("Instant", "class", ("datetime", "start_datetime", "end_datetime"),
+                ("1.5 Data Collection Time", "1.6.3 Source Data Acquisition Time")),
+    TermMapping("Geometry", "class", ("geometry",), ()),
     TermMapping("Platform", "class", ("platform", "sat:platform_international_designator"),
                 ("1.6.2 Instrument: Satellite name",)),
     TermMapping("Sensor", "class", ("instruments",), ("1.6.2 Instrument: Instrument name",)),
@@ -84,6 +89,12 @@ TABLE: Tuple[TermMapping, ...] = (
     TermMapping("HAS_PRODUCT_TYPE", "relation", ("product:type", "sar:product_type"), ("1.3 Product type",)),
     TermMapping("ON_TRACK", "relation", ("sat:relative_orbit",), ()),
     TermMapping("COVERS", "relation", ("geometry",), ()),
+    TermMapping("HAS_GEOMETRY", "relation", ("geometry",), ()),
+    TermMapping("HAS_ORBIT_STATE", "relation", ("sat:orbit_state",),
+                ("1.6.5 Source Data Orbit Information: Pass direction",)),
+    TermMapping("ACQUIRED_AT", "relation", ("datetime",), ("1.6.3 Source Data Acquisition Time",)),
+    TermMapping("STARTS_AT", "relation", ("start_datetime",), ("1.5 Data Collection Time",)),
+    TermMapping("ENDS_AT", "relation", ("end_datetime",), ("1.5 Data Collection Time",)),
     TermMapping("DERIVED_FROM", "relation", ("links[rel=derived_from]",), ("1.6 Source Data Attributes",)),
     TermMapping("PROCESSED_WITH", "relation", (),
                 ("1.6.6 Source Data Processing Information: Software version",)),
@@ -103,7 +114,6 @@ UNMAPPED_STAC: Mapping[str, str] = {
     "sar:observation_direction": "no ontology term for antenna pointing yet",
     "sar:relative_burst": "no ontology term for bursts yet",
     "sar:beam_ids": "no ontology term for beams yet",
-    "sat:orbit_state": "no ontology term for pass direction yet (needed by FR-D1 orbit filter)",
     "sat:orbit_cycle": "no ontology term for repeat cycles yet",
     "sat:orbit_state_vectors": "no ontology term for state vectors yet",
     "sat:anx_datetime": "FR-C3 UTC datetimes",
@@ -124,6 +134,7 @@ STAC_VALUES: Mapping[str, Mapping[str, str]] = {
     "sar:instrument_mode": _MODE_VALUES,
     "product:type": _PRODUCT_VALUES,
     "sar:product_type": _PRODUCT_VALUES,
+    "sat:orbit_state": {s.lower(): s for s in ORBIT_STATES},
 }
 
 

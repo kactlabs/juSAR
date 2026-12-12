@@ -1,0 +1,12 @@
+{
+  "type": "Collection",
+  "stac_version": "1.0.0",
+  "id": "sentinel-1-grd",
+  "description": "Test collection.",
+  "license": "proprietary",
+  "extent": {
+    "spatial": {"bbox": [[-80.1, 43.2, -78.6, 44.4]]},
+    "temporal": {"interval": [["2026-03-01T00:00:00Z", "2026-03-31T23:59:59Z"]]}
+  },
+  "links": []
+}

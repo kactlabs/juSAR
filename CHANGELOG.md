@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `ingest_stac()` reads STAC Items (dict, file, folder or list) into the graph with no LLM call (FR-B1).
+  It reads `sar:instrument_mode` / `instrument:modes`, `sar:frequency_band`, `sar:polarizations`,
+  `sar:product_type` / `product:type`, `sat:orbit_state`, `sat:relative_orbit`, `datetime`,
+  `start_datetime`, `end_datetime`, `geometry` and `platform`. Provenance is the Item ID, the file, and
+  confidence 1.0. Invalid Items raise `StacError` before anything is added, or are skipped with
+  `on_error="skip"`.
+- SAR ontology release `v2`: `OrbitState` (`Ascending`, `Descending`, `Geostationary`, `Crossing`),
+  `Instant` and `Geometry`, with `HAS_ORBIT_STATE`, `ACQUIRED_AT`, `STARTS_AT`, `ENDS_AT` and
+  `HAS_GEOMETRY`. Additive: `jusar.upgrade(kg)` moves v1 stores to v2 with no retyping.
 - Mapping table from ontology terms to STAC fields (`sar` v1.3.2, `sat` v1.2.0, `product` v1.1.0,
   `instruments` v0.2.0) and CEOS CARD4L NRB v5.5 items, versioned with the ontology (FR-A6).
 - `stac_class()` turns controlled STAC values into ontology classes and raises `MappingError` for
@@ -20,6 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Ontology releases as Juuri schema versions (FR-A7): `sar_schema()` builds a store schema versioned
   `sar-<release>`, `RELEASES` lists each release with its notes and migrate step, `upgrade()` applies
   the steps in one atomic `migrate()`, and `stale_scenes()` lists the scenes to re-ingest.
+
+### Changed
+- `jusar.SAR` is now the v2 module. The v1 module is kept unchanged as `jusar.ontology.SAR_V1`.
+- `sat:orbit_state` is mapped to `HAS_ORBIT_STATE` and no longer listed in `UNMAPPED_STAC`.
 
 ## [0.1.0] - 2026-12-11
 

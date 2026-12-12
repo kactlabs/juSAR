@@ -72,7 +72,7 @@ def test_stac_class():
     ("sar:frequency_band", "Ku"),
     ("product:type", "RTC"),
     ("sar:polarizations", "vv"),
-    ("sat:orbit_state", "ascending"),
+    ("sat:orbit_state", "polar"),
 ])
 def test_stac_class_never_guesses(field, value):
     with pytest.raises(MappingError):

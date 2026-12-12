@@ -1,32 +1,37 @@
+import json
+from pathlib import Path
+
 import juuri as jr
 import pytest
 
 import jusar as js
-from jusar.ontology import RELEASES, VERSION, MigrationError, Release, current_release, release
+from jusar.ontology import RELEASES, SAR_V1, VERSION, MigrationError, Release, current_release, release
 from jusar.ontology.sar import build
 
 V1 = RELEASES[0]
+FIXTURES = Path(__file__).parent / "fixtures"
 
-# A made-up v2 for testing: renames Footprint to SceneFootprint and adds a Ku band.
-_v2 = jr.Module.from_dict({
+# Made-up releases t2 and t3, to test migrate steps: t2 renames Footprint to
+# SceneFootprint and adds a Ku band, t3 renames SceneFootprint to Outline.
+_t2 = jr.Module.from_dict({
     **V1.module.to_dict(),
     "classes": sorted((set(V1.module.classes) - {"Footprint"}) | {"SceneFootprint", "KuBand"}),
     "subclasses": {**{k: v for k, v in V1.module.subclasses.items() if k != "Footprint"},
                    "SceneFootprint": "Entity", "KuBand": "FrequencyBand"},
     "relations": {**V1.module.relations, "COVERS": ("Acquisition", "SceneFootprint")},
 })
-V2 = Release("v2", _v2, classes={"Footprint": "SceneFootprint"}, notes="Footprint renamed to SceneFootprint.")
-_v3 = jr.Module.from_dict({**_v2.to_dict(),
-                           "classes": sorted((set(_v2.classes) - {"SceneFootprint"}) | {"Outline"}),
-                           "subclasses": {**{k: v for k, v in _v2.subclasses.items() if k != "SceneFootprint"},
+T2 = Release("t2", _t2, classes={"Footprint": "SceneFootprint"}, notes="Footprint renamed to SceneFootprint.")
+_t3 = jr.Module.from_dict({**_t2.to_dict(),
+                           "classes": sorted((set(_t2.classes) - {"SceneFootprint"}) | {"Outline"}),
+                           "subclasses": {**{k: v for k, v in _t2.subclasses.items() if k != "SceneFootprint"},
                                           "Outline": "Entity"},
-                           "relations": {**_v2.relations, "COVERS": ("Acquisition", "Outline")}})
-V3 = Release("v3", _v3, classes={"SceneFootprint": "Outline"})
-TEST_RELEASES = (V1, V2, V3)
+                           "relations": {**_t2.relations, "COVERS": ("Acquisition", "Outline")}})
+T3 = Release("t3", _t3, classes={"SceneFootprint": "Outline"})
+TEST_RELEASES = (V1, T2, T3)
 
 
 def scene_store(releases=RELEASES):
-    kg = jr.TripleStore(schema=js.sar_schema(releases=releases))
+    kg = jr.TripleStore(schema=js.sar_schema(version="v1", releases=releases))
     kg.add("A1", "COVERS", "F1", subject_type="Acquisition", object_type="Footprint", source="scene1.json")
     kg.add("A2", "IN_MODE", "IW", subject_type="Acquisition", object_type="IW", source="scene2.json")
     return kg
@@ -35,12 +40,19 @@ def scene_store(releases=RELEASES):
 def test_latest_release_is_current_version():
     assert RELEASES[-1].version == VERSION
     assert RELEASES[-1].module is js.SAR
-    assert len({r.version for r in RELEASES}) == len(RELEASES)
+    assert [r.version for r in RELEASES] == ["v1", "v2"]
     assert all(r.notes for r in RELEASES)
 
 
 def test_each_release_module_is_reproducible():
     assert build().to_dict() == js.SAR.to_dict()
+    assert build("v1").to_dict() == SAR_V1.to_dict()
+
+
+def test_v1_is_exactly_the_published_module():
+    # The v1 module shipped in juSAR 0.1.0. It must never change, or 0.1.0 stores cannot upgrade.
+    published = (FIXTURES / "sar_v1.json").read_text()
+    assert json.dumps(SAR_V1.to_dict(), sort_keys=True) == published
 
 
 def test_sar_schema_uses_juuri_versions():
@@ -58,11 +70,19 @@ def test_sar_schema_with_user_modules():
     assert list(js.sar_schema(ext).modules) == ["core", "sar", "nisar"]
 
 
+def test_real_v1_store_upgrades_to_v2():
+    kg = scene_store()
+    assert [r.version for r in js.upgrade(kg)] == ["v2"]
+    assert kg.schema.version == "sar-v2"
+    assert "HAS_ORBIT_STATE" in kg.schema.relations
+    assert js.stale_scenes(kg) == {"scene1.json": ["sar-v1"], "scene2.json": ["sar-v1"]}
+
+
 def test_upgrade_runs_migrate_step_and_lists_stale_scenes():
     kg = scene_store(TEST_RELEASES)
-    applied = js.upgrade(kg, to="v2", releases=TEST_RELEASES)
-    assert applied == [V2]
-    assert kg.schema.version == "sar-v2"
+    applied = js.upgrade(kg, to="t2", releases=TEST_RELEASES)
+    assert applied == [T2]
+    assert kg.schema.version == "sar-t2"
     assert "SceneFootprint" in kg.classes_of("F1") and "Footprint" not in kg.classes_of("F1")
     assert "KuBand" in kg.schema.classes
     assert kg.stale_sources() == ["scene1.json", "scene2.json"]
@@ -71,42 +91,42 @@ def test_upgrade_runs_migrate_step_and_lists_stale_scenes():
 
 def test_reingested_scene_is_no_longer_stale():
     kg = scene_store(TEST_RELEASES)
-    js.upgrade(kg, to="v2", releases=TEST_RELEASES)
+    js.upgrade(kg, to="t2", releases=TEST_RELEASES)
     kg.add("A2", "IN_MODE", "IW", source="scene2.json")
     assert kg.stale_sources() == ["scene1.json"]
 
 
 def test_upgrade_chains_steps_in_one_migrate():
     kg = scene_store(TEST_RELEASES)
-    assert js.upgrade(kg, to="v3", releases=TEST_RELEASES) == [V2, V3]
+    assert js.upgrade(kg, to="t3", releases=TEST_RELEASES) == [T2, T3]
     assert "Outline" in kg.classes_of("F1")
-    assert kg.schema.version == "sar-v3"
+    assert kg.schema.version == "sar-t3"
 
 
 def test_failed_upgrade_changes_nothing():
-    bad = Release("v2", _v2, classes={})  # forgets to retype Footprint
+    bad = Release("t2", _t2, classes={})  # forgets to retype Footprint
     kg = scene_store((V1, bad))
     with pytest.raises(jr.SchemaError):
-        js.upgrade(kg, to="v2", releases=(V1, bad))
+        js.upgrade(kg, to="t2", releases=(V1, bad))
     assert kg.schema.version == "sar-v1"
     assert "Footprint" in kg.classes_of("F1") and "SceneFootprint" not in kg.schema.classes
 
 
 def test_upgrade_keeps_user_modules():
     ext = jr.SchemaBuilder().cls("NisarMode", parent="ImagingMode").module("nisar", requires=["sar"])
-    kg = jr.TripleStore(schema=js.sar_schema(ext, releases=TEST_RELEASES))
-    js.upgrade(kg, to="v2", releases=TEST_RELEASES)
+    kg = jr.TripleStore(schema=js.sar_schema(ext, version="v1", releases=TEST_RELEASES))
+    js.upgrade(kg, to="t2", releases=TEST_RELEASES)
     assert list(kg.schema.modules) == ["core", "sar", "nisar"]
     assert "NisarMode" in kg.schema.classes
 
 
 def test_upgrade_to_same_release_is_a_no_op():
-    kg = scene_store()
+    kg = jr.TripleStore(schema=js.sar_schema())
     assert js.upgrade(kg) == []
 
 
 def test_downgrade_is_rejected():
-    kg = jr.TripleStore(schema=js.sar_schema(version="v2", releases=TEST_RELEASES))
+    kg = jr.TripleStore(schema=js.sar_schema(version="t2", releases=TEST_RELEASES))
     with pytest.raises(MigrationError, match="downgrade"):
         js.upgrade(kg, to="v1", releases=TEST_RELEASES)
 
@@ -116,15 +136,15 @@ def test_unversioned_store_needs_from_version():
     kg.add("A1", "IN_MODE", "IW", subject_type="Acquisition", object_type="IW", source="old.json")
     with pytest.raises(MigrationError, match="from_version"):
         js.upgrade(kg)
-    assert js.upgrade(kg, from_version="v1") == []
-    assert kg.schema.version == "sar-v1"
+    assert js.upgrade(kg, from_version=VERSION) == []
+    assert kg.schema.version == "sar-" + VERSION
     assert js.stale_scenes(kg) == {"old.json": [None]}
 
 
 def test_wrong_sar_module_is_rejected():
-    kg = jr.TripleStore(schema=js.sar_schema(version="v2", releases=TEST_RELEASES))
+    kg = jr.TripleStore(schema=jr.Schema([], {}, modules=[jr.CORE, js.SAR]))
     with pytest.raises(MigrationError, match="does not match"):
-        js.upgrade(kg, from_version="v1", to="v2", releases=TEST_RELEASES)
+        js.upgrade(kg, from_version="v1")
 
 
 def test_unknown_release():

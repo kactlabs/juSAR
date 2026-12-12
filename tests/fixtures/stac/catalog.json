@@ -1,0 +1,9 @@
+{
+  "type": "Catalog",
+  "stac_version": "1.0.0",
+  "id": "jusar-test-catalog",
+  "description": "Hand-made Sentinel-1 GRD Items over Toronto for juSAR tests. Not real acquisitions.",
+  "links": [
+    {"rel": "child", "href": "./sentinel-1-grd/collection.json"}
+  ]
+}

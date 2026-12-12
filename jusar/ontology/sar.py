@@ -1,16 +1,23 @@
-"""The SAR ontology (FR-A1 to FR-A4), declared once and exposed as a Juuri Module named "sar"."""
+"""The SAR ontology (FR-A1 to FR-A4), declared once and exposed as a Juuri Module named "sar".
+
+Each release adds to the one before. build("v1") always gives the v1 module
+exactly as published, so stores made with it can be upgraded (FR-A7).
+"""
 
 from typing import Dict, List, Tuple
 
 from juuri import Module, SchemaBuilder
 
-VERSION = "v1"
+VERSIONS: Tuple[str, ...] = ("v1", "v2")
+VERSION = VERSIONS[-1]
 
 BANDS: Tuple[str, ...] = ("X", "C", "S", "L", "P")
 POLARIZATIONS: Tuple[str, ...] = ("HH", "HV", "VH", "VV")
 MODES: Tuple[str, ...] = ("Stripmap", "ScanSAR", "Spotlight", "IW", "EW", "SM", "WV")
 PRODUCT_TYPES: Tuple[str, ...] = ("RAW", "SLC", "GRD")
 DERIVED_PRODUCT_TYPES: Tuple[str, ...] = ("Interferogram", "Coherence", "Displacement")
+# v2: values of STAC sat:orbit_state, as classes.
+ORBIT_STATES: Tuple[str, ...] = ("Ascending", "Descending", "Geostationary", "Crossing")
 
 
 def band_class(band: str) -> str:
@@ -35,9 +42,7 @@ _CLASSES: Tuple[str, ...] = (
 )
 
 
-def build() -> Module:
-    """Build the `sar` module. It requires the Juuri `core` module."""
-    b = SchemaBuilder(version=VERSION)
+def _v1(b: SchemaBuilder) -> None:
     for name in _CLASSES:
         b.cls(name, parent=_PARENTS.get(name, "Entity"))
     for band in BANDS:
@@ -68,10 +73,40 @@ def build() -> Module:
     # Needed to record band and product type from metadata (FR-B1); not named in FR-A3.
     b.relation("IN_BAND", "Acquisition", "FrequencyBand")
     b.relation("HAS_PRODUCT_TYPE", "Product", "ProductType")
+
+
+def _v2(b: SchemaBuilder) -> None:
+    # Terms STAC ingest (FR-B1) needs. Instant and Geometry hold values as entity names
+    # until Juuri has typed literals: an Instant is named by its UTC time
+    # ("2026-03-01T05:12:33Z"), a Geometry by its canonical GeoJSON text.
+    b.cls("OrbitState", parent="Entity")
+    for state in ORBIT_STATES:
+        b.cls(state, parent="OrbitState")
+    b.disjoint(*ORBIT_STATES)
+    b.cls("Instant", parent="Entity")
+    b.cls("Geometry", parent="Entity")
+    b.relation("HAS_ORBIT_STATE", "Acquisition", "OrbitState", functional=True)
+    b.relation("ACQUIRED_AT", "Acquisition", "Instant", functional=True)
+    b.relation("STARTS_AT", "Acquisition", "Instant", functional=True)
+    b.relation("ENDS_AT", "Acquisition", "Instant", functional=True)
+    b.relation("HAS_GEOMETRY", "Footprint", "Geometry", functional=True)
+
+
+_STEPS = {"v1": _v1, "v2": _v2}
+
+
+def build(version: str = VERSION) -> Module:
+    """Build the `sar` module of release `version`. It requires the Juuri `core` module."""
+    if version not in VERSIONS:
+        raise ValueError(f"unknown SAR ontology version '{version}', expected one of {list(VERSIONS)}")
+    b = SchemaBuilder(version=version)
+    for v in VERSIONS[:VERSIONS.index(version) + 1]:
+        _STEPS[v](b)
     return b.module("sar", requires=["core"])
 
 
+SAR_V1: Module = build("v1")
 SAR: Module = build()
 
-__all__: List[str] = ["SAR", "VERSION", "BANDS", "POLARIZATIONS", "MODES", "PRODUCT_TYPES",
-                      "DERIVED_PRODUCT_TYPES", "band_class", "build"]
+__all__: List[str] = ["SAR", "SAR_V1", "VERSION", "VERSIONS", "BANDS", "POLARIZATIONS", "MODES", "PRODUCT_TYPES",
+                      "DERIVED_PRODUCT_TYPES", "ORBIT_STATES", "band_class", "build"]

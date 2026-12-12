@@ -1,0 +1,33 @@
+{
+  "type": "Feature",
+  "stac_version": "1.0.0",
+  "stac_extensions": [
+    "https://stac-extensions.github.io/sar/v1.3.2/schema.json",
+    "https://stac-extensions.github.io/sat/v1.2.0/schema.json"
+  ],
+  "id": "S1A_IW_GRDH_1SDV_20260301T231233_20260301T231258_063012_07E1A4_9F3C",
+  "collection": "sentinel-1-grd",
+  "bbox": [-80.1, 43.2, -78.6, 44.4],
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [[[-80.1, 43.2], [-78.6, 43.4], [-78.9, 44.4], [-80.0, 44.2], [-80.1, 43.2]]]
+  },
+  "properties": {
+    "datetime": "2026-03-01T23:12:45.500000Z",
+    "start_datetime": "2026-03-01T23:12:33.120000Z",
+    "end_datetime": "2026-03-01T23:12:58.120000Z",
+    "platform": "sentinel-1a",
+    "constellation": "sentinel-1",
+    "instruments": ["c-sar"],
+    "sar:instrument_mode": "IW",
+    "sar:frequency_band": "C",
+    "sar:center_frequency": 5.405,
+    "sar:polarizations": ["VV", "VH"],
+    "sar:product_type": "GRD",
+    "sat:orbit_state": "ascending",
+    "sat:relative_orbit": 33,
+    "sat:absolute_orbit": 63012
+  },
+  "links": [],
+  "assets": {}
+}
