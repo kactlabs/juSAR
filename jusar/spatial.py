@@ -19,13 +19,12 @@ it. Putting the filters inside query() and ask() is FR-D6.
 """
 
 import math
-from dataclasses import replace
-from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Set, Tuple, Union
+from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 from juuri import QueryResult, TripleStore
-from juuri.query import Row
 
 from .geo import Area, AreaLike, PolygonCoords, Position, geometry_of
+from .results import Results, filter_results
 
 BBox = Tuple[float, float, float, float]
 OPS: Tuple[str, ...] = ("intersects", "within", "contains")
@@ -305,9 +304,6 @@ class SpatialIndex:
 
 # -- filtering query results --------------------------------------------------
 
-Results = Union[QueryResult, Sequence[Row], Sequence[str]]
-
-
 def _keep(kg: TripleStore, entity: str, shape: Area, op: str, cache: Dict[str, Optional[Area]]) -> bool:
     if entity not in cache:
         cache[entity] = geometry_for(kg, entity)
@@ -326,26 +322,7 @@ def spatial_filter(kg: TripleStore, results: Results, area: AreaLike, op: str = 
     _predicate(op)
     shape = Area.parse(area)
     cache: Dict[str, Optional[Area]] = {}
-    if isinstance(results, QueryResult):
-        return replace(results, rows=spatial_filter(kg, results.rows, shape, op, var))
-    items = list(results)
-    if all(isinstance(r, str) for r in items):
-        return [e for e in items if _keep(kg, e, shape, op, cache)]
-    if not all(isinstance(r, Row) for r in items):
-        raise TypeError("results must be entity names, query rows, or a QueryResult")
-    out = []
-    for row in items:
-        name = var
-        if name is None:
-            if len(row.bindings) != 1:
-                raise ValueError(f"rows bind {sorted(row.bindings)}: pass var= to say which one to test")
-            name = next(iter(row.bindings))
-        key = name if name.startswith("?") else f"?{name}"
-        if key not in row.bindings:
-            raise ValueError(f"rows have no variable {key}; they bind {sorted(row.bindings)}")
-        if _keep(kg, row.bindings[key], shape, op, cache):
-            out.append(row)
-    return out
+    return filter_results(results, lambda e: _keep(kg, e, shape, op, cache), var)
 
 
 def spatial_query(kg: TripleStore, spec: Any, area: AreaLike, op: str = "intersects",

@@ -4,6 +4,7 @@ from juuri import OllamaEmbedder, OllamaLLM
 from .extract import ExtractPromptError, TextIngest, ingest_text, sar_llm
 from .geo import Area, GeometryError, add_aoi, aoi, footprint_of, footprints, geometry_of
 from .spatial import SpatialIndex, contains, geometry_for, intersects, spatial_filter, spatial_query, within
+from .times import Span, TimeError, TimeIndex, time_filter, time_query, times_of
 from .ontology import (SAR, MappingError, MigrationError, insar_pair_problems, is_insar_pair, load_shacl,
                        load_turtle, sar_schema, stac_class, stale_scenes, upgrade)
 from .readers import (NisarError, ReaderError, SafeError, SafeIngest, StacError, StacIngest, ingest_nisar,
@@ -12,6 +13,7 @@ from .readers import (NisarError, ReaderError, SafeError, SafeIngest, StacError,
 __version__ = "0.1.0"
 __all__ = ["SAR", "Area", "GeometryError", "add_aoi", "aoi", "footprint_of", "footprints", "geometry_of",
            "SpatialIndex", "contains", "geometry_for", "intersects", "spatial_filter", "spatial_query", "within",
+           "Span", "TimeError", "TimeIndex", "time_filter", "time_query", "times_of",
            "ExtractPromptError", "MappingError", "MigrationError", "NisarError", "OllamaEmbedder",
            "OllamaLLM", "ReaderError", "SafeError", "SafeIngest", "StacError", "StacIngest", "TextIngest",
            "ingest_nisar", "ingest_safe",

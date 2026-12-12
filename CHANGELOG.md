@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `parse()`. `Reader.ingest()` gives it the shared error handling, dry run and replace. `SceneBuilder` makes
   the standard scene entities and facts and checks values against the ontology. Readers can be registered
   by name (`register`, `get`, `ingest`). The STAC and SAFE readers are now `StacReader` and `SafeReader`.
+- Acquisition start and stop as UTC datetimes, and time-window filters to the second (FR-C3):
+  `times_of()`, `Span`, `time_filter()`, `time_query()` and `TimeIndex` in `jusar.times`. Windows take RFC
+  3339 times, aware datetimes or dates; comparisons are exact to any fractional-second digit.
 - Spatial filters `intersects`, `within` and `contains` with a spatial index (FR-C2): `SpatialIndex`
   (an STR-packed R-tree over every geometry), `spatial_filter()` for entity lists, query rows and
   `QueryResult`s, `spatial_query()`, and `geometry_for()`, which finds the geometry of acquisitions and

@@ -27,6 +27,7 @@ v0.1.0 is early and the API may change. Implemented so far:
 | Commercial and new missions | Capella, ICEYE and Umbra STAC Items through `ingest_stac()`; NISAR granule metadata (NASA CMR UMM-G) through `ingest_nisar()` |
 | Footprints and AOIs | `aoi()` reads WGS84 polygons from GeoJSON or WKT; `add_aoi()` stores an area of interest; `footprint_of()` and `geometry_of()` read polygons back |
 | Spatial filters | `intersects`, `within` and `contains` on any entity or query result, and a `SpatialIndex` (R-tree) for finding scenes in an area |
+| Time windows | Acquisition start and stop as UTC datetimes; `overlaps` and `within` window filters exact to the second, and a `TimeIndex` |
 | Reader interface | A new metadata format is one `Reader` subclass. `SceneBuilder` gives every reader the same scene shape |
 | Text extraction | `ingest_text()` extracts facts from papers, mission handbooks and event reports with an LLM and SAR-tuned prompts, checked against the SAR ontology |
 | EO ontology import | `load_turtle()` and `load_shacl()` layer existing OWL/Turtle ontologies and SHACL shapes on top of `sar` |
@@ -181,6 +182,35 @@ js.intersects(a, b), js.within(a, b), js.contains(a, b)    # on Areas, GeoJSON o
 - **Geometry model:** planar in longitude/latitude degrees, like GeoJSON. Holes and MultiPolygons are handled.
 - **Checked against shapely:** 4,632 random concave polygons with holes and MultiPolygons gave the same results as shapely's `intersects`, `covers` and `covered_by`.
 - **Antimeridian:** polygons that cross it are not handled.
+
+## Time windows
+
+Every reader stores acquisition times in UTC, as `STARTS_AT`, `ENDS_AT` and (STAC) `ACQUIRED_AT`. `times_of()` reads them back as datetimes:
+
+```python
+(span,) = js.times_of(kg, "S1A_..._9F3C#acquisition")
+span.start, span.end          # aware UTC datetimes
+span.start_text               # '2026-03-01T23:12:33.12Z', exactly as stored
+span.seconds                  # Decimal('25.00'), exact
+
+js.time_filter(kg, scenes, "2026-01-01", "2026-06-30")                    # overlaps (default)
+js.time_filter(kg, result, "2026-03-01T23:12:00Z", "2026-03-01T23:13:00Z", "within", var="?scene")
+js.time_query(kg, spec, start="2026-03-10", var="?scene")                 # run and filter, open end
+
+index = js.TimeIndex(kg)
+index.acquisitions("2026-03-01", "2026-03-31")
+```
+
+- **Spans:** an acquisition's span runs from `STARTS_AT` (else `ACQUIRED_AT`) to `ENDS_AT` (else `ACQUIRED_AT`). A STAC Item with only `datetime` has a span of zero length. A product takes the spans of the acquisitions it is `DERIVED_FROM`.
+- **Ops:**
+  - `overlaps`: some part of the span is in the window.
+  - `within`: the whole span is in the window.
+  - An interferogram made from two scenes overlaps if either scene does, and is within if both are.
+- **Window bounds:** RFC 3339 times with an offset, aware `datetime`s, or dates. Bounds are inclusive. A date is its whole UTC day, so `end="2026-06-30"` includes all of 30 June. Either bound may be left out. A time without an offset raises `TimeError`, since it cannot be placed in UTC.
+- **Precision:** comparisons are exact to any number of fractional-second digits. `span.start` and `span.end` are Python datetimes, which stop at microseconds.
+- **Contradicting times:** two different `STARTS_AT` values on one acquisition raise `TimeError` and show up in `kg.conflicts()`.
+- **Index:** `TimeIndex` is a snapshot. Call `rebuild()` after ingesting. With 100,000 acquisitions it builds in about 1.1 s, a one-day window takes 0.2 ms, and a one-month window takes about 5 ms.
+- **Query limit:** as with `spatial_query()`, the query's own `limit` applies before filtering.
 
 ## Commercial and new missions
 
