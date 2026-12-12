@@ -32,14 +32,14 @@ import xml.etree.ElementTree as ET
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
 from juuri import TripleStore
 
-from ..ontology.mapping import MappingError, band_for_frequency, stac_class
-from ..ontology.sar import MODES, POLARIZATIONS, PRODUCT_TYPES, band_class
-from .common import Fact, ReaderError, Scene, add_scenes, check_on_error, check_schema, plan
-from .stac import canonical_geometry, instant_key, utc_instant
+from ..ontology.mapping import band_for_frequency
+from .base import Reader, Unit, register
+from .common import ReaderError, Scene
+from .scene import SceneBuilder
 
 PathLike = Union[str, Path]
 
@@ -171,14 +171,12 @@ def _metadata(manifest: ET.Element, object_id: str) -> Optional[ET.Element]:
     return manifest.find(f"metadataSection/metadataObject[@ID='{object_id}']/metadataWrap/xmlData")
 
 
-def _utc(value: str, where: str, field: str) -> str:
-    # SAFE times have no offset and are UTC by the product specification.
-    if _NO_OFFSET.match(value):
-        value += "Z"
-    return utc_instant(value, where, field, SafeError)
+def _utc(value: str) -> str:
+    """A SAFE time with "Z" added: SAFE times have no offset and are UTC by the product specification."""
+    return value + "Z" if _NO_OFFSET.match(value) else value
 
 
-def _footprint(xml: ET.Element, where: str) -> Optional[str]:
+def _footprint(xml: ET.Element, where: str) -> Optional[Dict[str, Any]]:
     polygons = []
     for fp in xml.findall("safe:frameSet/safe:frame/safe:footPrint", NS):
         srs = fp.get("srsName")
@@ -202,13 +200,7 @@ def _footprint(xml: ET.Element, where: str) -> Optional[str]:
         return None
     geometry = ({"type": "Polygon", "coordinates": polygons[0]} if len(polygons) == 1
                 else {"type": "MultiPolygon", "coordinates": polygons})
-    return canonical_geometry(geometry, where, SafeError)
-
-
-def _vocab(value: str, allowed: Sequence[str], what: str, where: str) -> str:
-    if value not in allowed:
-        raise SafeError(where, f"{what} {value!r} has no juSAR class; known: {sorted(allowed)}")
-    return value
+    return geometry
 
 
 def _annotations(manifest: ET.Element) -> List[str]:
@@ -222,12 +214,13 @@ def _annotations(manifest: ET.Element) -> List[str]:
 
 
 def parse_product(product: _Product, annotations: bool = True) -> Scene:
-    """Turn one SAFE product into facts, without touching any store. Raises SafeError."""
+    """Turn one SAFE product into a scene (ID, facts), without touching any store. Raises SafeError."""
     pid = product.product_id
     mwhere = product.where("manifest.safe")
     manifest = _parse_xml(product.read("manifest.safe"), mwhere)
     if manifest.tag != f"{{{NS['xfdu']}}}XFDU":
         raise SafeError(mwhere, "not a SAFE manifest (no xfdu:XFDU root)")
+    scene = SceneBuilder(pid, SafeError, mwhere, chunk=mwhere)
 
     platform_xml = _metadata(manifest, "platform")
     info = _metadata(manifest, "generalProductInformation")
@@ -244,56 +237,34 @@ def parse_product(product: _Product, annotations: bool = True) -> Scene:
         raise SafeError(mwhere, f"platform family {family!r} is not SENTINEL-1; only Sentinel-1 SAFE is supported")
     number = _text(platform_xml, "safe:platform/safe:number", mwhere)
     mission, platform = family.lower(), f"{family.lower()}{number.lower()}"
-    mode = _vocab(_text(platform_xml, "safe:platform/safe:instrument/safe:extension/s1sarl1:instrumentMode/"
-                                      "s1sarl1:mode", mwhere), MODES, "mode", mwhere)
+    scene.platform(platform, mission=mission)
+    mode = _text(platform_xml, "safe:platform/safe:instrument/safe:extension/s1sarl1:instrumentMode/"
+                               "s1sarl1:mode", mwhere)
+    scene.mode(mode)
 
     product_info = info.find("s1sarl1:standAloneProductInformation", NS)
     if product_info is None:
         raise SafeError(mwhere, "manifest has no s1sarl1:standAloneProductInformation")
-    ptype = _vocab(_text(product_info, "s1sarl1:productType", mwhere), PRODUCT_TYPES, "product type", mwhere)
+    ptype = _text(product_info, "s1sarl1:productType", mwhere)
+    scene.product_type(ptype)
     pols = [p.text.strip() for p in product_info.findall("s1sarl1:transmitterReceiverPolarisation", NS)
             if p.text and p.text.strip()]
-    if len(set(pols)) != len(pols):
-        raise SafeError(mwhere, f"polarisations repeat: {pols}")
-    for p in pols:
-        _vocab(p, POLARIZATIONS, "polarisation", mwhere)
+    scene.polarizations(pols)
 
-    start = _utc(_text(period, "safe:acquisitionPeriod/safe:startTime", mwhere), mwhere, "startTime")
-    stop = _utc(_text(period, "safe:acquisitionPeriod/safe:stopTime", mwhere), mwhere, "stopTime")
-    if instant_key(start, mwhere, "startTime", SafeError) > instant_key(stop, mwhere, "stopTime", SafeError):
-        raise SafeError(mwhere, "startTime is after stopTime")
+    scene.starts_at(_utc(_text(period, "safe:acquisitionPeriod/safe:startTime", mwhere)), field="startTime")
+    scene.ends_at(_utc(_text(period, "safe:acquisitionPeriod/safe:stopTime", mwhere)), field="stopTime")
 
     ref = orbit.find("safe:orbitReference", NS)
     if ref is None:
         raise SafeError(mwhere, "manifest has no safe:orbitReference")
-    abs_orbit = _int(ref, "safe:orbitNumber[@type='start']", mwhere)
-    rel_orbit = _int(ref, "safe:relativeOrbitNumber[@type='start']", mwhere)
+    scene.orbit(platform, _int(ref, "safe:orbitNumber[@type='start']", mwhere))
+    scene.track(mission, _int(ref, "safe:relativeOrbitNumber[@type='start']", mwhere))
     pass_raw = _text(ref, "safe:extension/s1:orbitProperties/s1:pass", mwhere)
-    try:
-        state = stac_class("sat:orbit_state", pass_raw.lower())
-    except MappingError as exc:
-        raise SafeError(mwhere, f"pass {pass_raw!r} is not an orbit state") from exc
+    scene.orbit_state(pass_raw)
 
-    acq, footprint = f"{pid}#acquisition", f"{pid}#footprint"
-    facts: List[Fact] = [
-        (pid, "DERIVED_FROM", acq, "Product", "Acquisition", mwhere),
-        (pid, "HAS_PRODUCT_TYPE", ptype, None, ptype, mwhere),
-        (acq, "ACQUIRED_BY", platform, None, "Platform", mwhere),
-        (platform, "PART_OF", mission, None, "Mission", mwhere),
-        (acq, "IN_MODE", mode, None, mode, mwhere),
-    ]
-    facts += [(acq, "HAS_POLARIZATION", p, None, p, mwhere) for p in pols]
-    facts += [
-        (acq, "HAS_ORBIT_STATE", pass_raw.lower(), None, state, mwhere),
-        (acq, "ON_TRACK", f"{mission}/track/{rel_orbit}", None, "Track", mwhere),
-        (acq, "ON_ORBIT", f"{platform}/orbit/{abs_orbit}", None, "Orbit", mwhere),
-        (acq, "STARTS_AT", start, None, "Instant", mwhere),
-        (acq, "ENDS_AT", stop, None, "Instant", mwhere),
-    ]
     geometry = _footprint(frames, mwhere) if frames is not None else None
     if geometry is not None:
-        facts.append((acq, "COVERS", footprint, None, "Footprint", mwhere))
-        facts.append((footprint, "HAS_GEOMETRY", geometry, None, "Geometry", mwhere))
+        scene.footprint(geometry)
 
     if annotations:
         hrefs = _annotations(manifest)
@@ -320,15 +291,41 @@ def parse_product(product: _Product, annotations: bool = True) -> Scene:
                 raise SafeError(awhere, f"pass {ann_pass!r} disagrees with the manifest ({pass_raw!r})")
             freq = _text(ann, "generalAnnotation/productInformation/radarFrequency", awhere)
             try:
-                ghz = float(freq) / 1e9
-                bands[awhere] = band_for_frequency(ghz)
+                bands[awhere] = band_for_frequency(float(freq) / 1e9)
             except ValueError as exc:
                 raise SafeError(awhere, f"radarFrequency {freq!r}: {exc}") from exc
         if len(set(bands.values())) != 1:
             raise SafeError(mwhere, f"annotations give different bands: {bands}")
         first_where, band = next(iter(bands.items()))
-        facts.append((acq, "IN_BAND", f"{band}-band", None, band_class(band), first_where))
-    return pid, facts
+        scene.band(band, chunk=first_where)
+    return scene.build()
+
+
+@register
+class SafeReader(Reader):
+    """Sentinel-1 SAFE products: a .SAFE folder, its manifest.safe, a zip holding one .SAFE
+    folder, a folder of these (sorted), or a list of these.
+
+    annotations: read the product annotations listed in the manifest (default),
+    which give the band and are checked against the manifest.
+    """
+
+    name = "safe"
+    error = SafeError
+
+    def __init__(self, annotations: bool = True) -> None:
+        self.annotations = annotations
+
+    def units(self, inputs: Any, ignored: List[str]) -> Iterable[Unit]:
+        return [Unit(product, product.label) for product in _collect(inputs)]
+
+    def parse(self, unit: Unit) -> Scene:
+        return parse_product(unit.data, self.annotations)
+
+    def release(self, units: Sequence[Unit]) -> None:
+        for unit in units:
+            if unit.data.zf is not None:
+                unit.data.zf.close()
 
 
 def ingest_safe(kg: TripleStore, products: Any, annotations: bool = True, replace: bool = True,
@@ -346,31 +343,5 @@ def ingest_safe(kg: TripleStore, products: Any, annotations: bool = True, replac
         is invalid; "skip" leaves invalid products out and lists them in `skipped`.
     timestamp: the provenance timestamp for every fact (default: now, UTC).
     """
-    check_on_error(on_error)
-    found = _collect(products)
-    scenes: List[Scene] = []
-    skipped: List[Tuple[str, str]] = []
-    seen: Dict[str, str] = {}
-    try:
-        for product in found:
-            try:
-                if product.product_id in seen:
-                    raise SafeError(product.label, f"product '{product.product_id}' appears twice "
-                                                   f"(first in {seen[product.product_id]})")
-                scene = parse_product(product, annotations)
-            except SafeError as exc:
-                if on_error == "raise":
-                    raise
-                skipped.append((exc.where, exc.reason))
-                continue
-            seen[product.product_id] = product.label
-            scenes.append(scene)
-    finally:
-        for product in found:
-            if product.zf is not None:
-                product.zf.close()
-    check_schema(kg, scenes, SafeError)
-    scenes, rejected = plan(kg, scenes, replace, on_error, SafeError)
-    skipped.extend(rejected)
-    facts = add_scenes(kg, scenes, replace, timestamp)
-    return SafeIngest(tuple(pid for pid, _ in scenes), facts, tuple(skipped))
+    r = SafeReader(annotations).ingest(kg, products, replace=replace, on_error=on_error, timestamp=timestamp)
+    return SafeIngest(r.scenes, r.facts, r.skipped)

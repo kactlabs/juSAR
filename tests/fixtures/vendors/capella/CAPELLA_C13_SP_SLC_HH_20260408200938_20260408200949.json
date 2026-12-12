@@ -1,0 +1,157 @@
+{
+ "type": "Feature",
+ "stac_version": "1.0.0",
+ "stac_extensions": [
+  "https://stac-extensions.github.io/sat/v1.0.0/schema.json",
+  "https://stac-extensions.github.io/view/v1.0.0/schema.json",
+  "https://stac-extensions.github.io/processing/v1.1.0/schema.json",
+  "https://stac-extensions.github.io/projection/v1.1.0/schema.json"
+ ],
+ "id": "CAPELLA_C13_SP_SLC_HH_20260408200938_20260408200949",
+ "geometry": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     -118.36230433,
+     33.71788552
+    ],
+    [
+     -118.40504722,
+     33.74670657
+    ],
+    [
+     -118.37069783,
+     33.78218489
+    ],
+    [
+     -118.32794785,
+     33.75335263
+    ],
+    [
+     -118.36230433,
+     33.71788552
+    ]
+   ]
+  ]
+ },
+ "bbox": [
+  -118.40504722,
+  33.71788552,
+  -118.32794785,
+  33.78218489
+ ],
+ "properties": {
+  "proj:centroid": {
+   "lon": -118.36649753500001,
+   "lat": 33.750035205
+  },
+  "proj:shape": [
+   12197,
+   19012
+  ],
+  "datetime": "2026-04-08T20:09:43.901841Z",
+  "start_datetime": "2026-04-08T20:09:42.005794Z",
+  "end_datetime": "2026-04-08T20:09:45.797889Z",
+  "locale:datetime": "2026-04-08T13:09:43.901841-0700",
+  "locale:timezone": "America/Los_Angeles",
+  "locale:time": "13:09:43.901841",
+  "platform": "capella-13",
+  "constellation": "capella",
+  "instruments": [
+   "capella-radar-13"
+  ],
+  "sar:instrument_mode": "spotlight",
+  "sar:frequency_band": "X",
+  "sar:center_frequency": 9.6,
+  "sar:polarizations": [
+   "HH"
+  ],
+  "sat:orbit_state": "ascending",
+  "sat:relative_orbit": 23,
+  "sat:absolute_orbit": 7943,
+  "capella:rgt_id": "606_53.1_44_3_20241022T044201_68",
+  "sar:product_type": "SLC",
+  "sar:pixel_spacing_range": 0.27,
+  "sar:pixel_spacing_azimuth": 0.41,
+  "sar:looks_range": 1,
+  "sar:looks_azimuth": 1,
+  "sar:looks_equivalent_number": 1,
+  "sar:resolution_range": 0.22,
+  "capella:resolution_ground_range": 0.29,
+  "sar:resolution_azimuth": 0.44,
+  "view:incidence_angle": 49.4,
+  "capella:squint_angle": 0,
+  "capella:layover_angle": 0.1,
+  "view:azimuth": 129,
+  "capella:orbital_plane": 53,
+  "sar:observation_direction": "left",
+  "capella:collect_id": "2a5d57a3-39a2-44c9-9667-dd64932dbcb2",
+  "capella:image_length": 5060.824809066021,
+  "capella:image_width": 5090.201637255337,
+  "capella:image_formation_algorithm": "backprojection",
+  "capella:collection_type": "spotlight",
+  "processing:software": {
+   "Capella SAR Processor": "3.17.2"
+  },
+  "capella:look_angle": 43.9
+ },
+ "links": [
+  {
+   "rel": "root",
+   "href": "../../../../../catalog.json",
+   "type": "application/json",
+   "title": "Capella Open Data"
+  },
+  {
+   "rel": "collection",
+   "href": "../../../../../capella-open-data-by-use-case/capella-open-data-urban-development/collection.json",
+   "type": "application/json",
+   "title": "Urban Development"
+  },
+  {
+   "rel": "parent",
+   "href": "../catalog.json",
+   "type": "application/json",
+   "title": "Capella Open Data 2026-04-08"
+  }
+ ],
+ "assets": {
+  "HH": {
+   "href": "https://capella-open-data.s3.amazonaws.com/data/2026/4/8/CAPELLA_C13_SP_SLC_HH_20260408200938_20260408200949/CAPELLA_C13_SP_SLC_HH_20260408200938_20260408200949.tif",
+   "type": "image/tiff; application=geotiff",
+   "title": "Data file",
+   "sar:polarizations": [
+    "HH"
+   ],
+   "roles": [
+    "data"
+   ]
+  },
+  "metadata": {
+   "href": "https://capella-open-data.s3.amazonaws.com/data/2026/4/8/CAPELLA_C13_SP_SLC_HH_20260408200938_20260408200949/CAPELLA_C13_SP_SLC_HH_20260408200938_20260408200949_extended.json",
+   "type": "application/json",
+   "title": "Extended Metadata",
+   "roles": [
+    "metadata"
+   ]
+  },
+  "preview": {
+   "href": "https://capella-open-data.s3.amazonaws.com/data/2026/4/8/CAPELLA_C13_SP_GEO_HH_20260408200938_20260408200949/CAPELLA_C13_SP_GEO_HH_20260408200938_20260408200949_preview.tif",
+   "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+   "title": "Preview image",
+   "roles": [
+    "overview"
+   ]
+  },
+  "thumbnail": {
+   "href": "https://capella-open-data.s3.amazonaws.com/data/2026/4/8/CAPELLA_C13_SP_GEO_HH_20260408200938_20260408200949/CAPELLA_C13_SP_GEO_HH_20260408200938_20260408200949_thumb.png",
+   "type": "image/png",
+   "title": "Thumbnail image",
+   "roles": [
+    "thumbnail"
+   ]
+  }
+ },
+ "collection": "capella-open-data-urban-development"
+}

@@ -14,7 +14,8 @@ Sources:
 from dataclasses import dataclass
 from typing import Dict, List, Mapping, Optional, Tuple
 
-from .sar import BANDS, MODES, ORBIT_STATES, POLARIZATIONS, PRODUCT_TYPES, VERSION, band_class
+from .sar import (ALL_MODES, BANDS, METADATA_PRODUCT_TYPES, MODES, ORBIT_STATES, POLARIZATIONS, VERSION,
+                  band_class)
 
 MAPPING_VERSION = VERSION
 
@@ -128,7 +129,7 @@ UNMAPPED_STAC: Mapping[str, str] = {
 _BAND_VALUES: Dict[str, str] = {b: band_class(b) for b in BANDS}
 _POL_VALUES: Dict[str, str] = {p: p for p in POLARIZATIONS}
 _MODE_VALUES: Dict[str, str] = {m: m for m in MODES}
-_PRODUCT_VALUES: Dict[str, str] = {t: t for t in PRODUCT_TYPES}
+_PRODUCT_VALUES: Dict[str, str] = {t: t for t in METADATA_PRODUCT_TYPES}
 
 STAC_VALUES: Mapping[str, Mapping[str, str]] = {
     "sar:frequency_band": _BAND_VALUES,
@@ -154,6 +155,27 @@ def band_for_frequency(ghz: float) -> str:
         if low <= ghz < high:
             return band
     raise MappingError(f"frequency {ghz} GHz is outside the ontology's bands (P to X, 0.25 to 12.5 GHz)")
+
+
+# Vendor names for imaging modes that differ from the class name by more than letter case (FR-B7).
+# Matching is case-insensitive, so "SPOTLIGHT" (Umbra) and "spotlight" (Capella, ICEYE) need no entry.
+MODE_ALIASES: Mapping[str, str] = {
+    "sliding_spotlight": "SlidingSpotlight",   # Capella STAC sar:instrument_mode
+    "scan": "ScanSAR",                         # ICEYE Scan and Scan Wide use ScanSAR (ICEYE product specification 2.6)
+}
+_MODE_BY_KEY: Dict[str, str] = {m.lower(): m for m in ALL_MODES}
+_MODE_BY_KEY.update(MODE_ALIASES)
+
+
+def mode_class(value: str) -> str:
+    """The imaging-mode class for a mode name in any letter case, e.g. "spotlight" -> "Spotlight", "scan" -> "ScanSAR".
+
+    Raises MappingError for a name that is neither a mode class nor in MODE_ALIASES.
+    """
+    if not isinstance(value, str) or value.lower() not in _MODE_BY_KEY:
+        raise MappingError(f"mode {value!r} has no juSAR class; known: {sorted(ALL_MODES)}, "
+                           f"aliases: {sorted(MODE_ALIASES)}")
+    return _MODE_BY_KEY[value.lower()]
 
 
 def stac_class(field: str, value: str) -> str:

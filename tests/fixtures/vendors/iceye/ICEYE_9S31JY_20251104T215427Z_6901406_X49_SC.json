@@ -1,0 +1,172 @@
+{
+ "stac_version": "1.0.0",
+ "stac_extensions": [
+  "https://stac-extensions.github.io/sar/v1.0.0/schema.json",
+  "https://stac-extensions.github.io/sat/v1.0.0/schema.json",
+  "https://stac-extensions.github.io/view/v1.0.0/schema.json",
+  "https://stac-extensions.github.io/processing/v1.1.0/schema.json",
+  "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+  "https://stac-extensions.github.io/raster/v1.0.0/schema.json",
+  "https://sar.iceye.com/schema/product-spec/v0.2.2/schema.json"
+ ],
+ "id": "ICEYE_9S31JY_20251104T215427Z_6901406_X49_SC",
+ "type": "Feature",
+ "geometry": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     -112.76373991936227,
+     24.947670013033655
+    ],
+    [
+     -109.62162466898093,
+     22.52092573505443
+    ],
+    [
+     -108.93495884471893,
+     23.256723999333964
+    ],
+    [
+     -112.08428172029906,
+     25.7047606477436
+    ],
+    [
+     -112.76373991936227,
+     24.947670013033655
+    ]
+   ]
+  ]
+ },
+ "bbox": [
+  -112.76373991936227,
+  22.52092573505443,
+  -108.93495884471893,
+  25.7047606477436
+ ],
+ "properties": {
+  "datetime": "2025-11-04T21:54:59.092Z",
+  "created": "2025-12-29T10:04:27Z",
+  "start_datetime": "2025-11-04T21:54:27.829Z",
+  "end_datetime": "2025-11-04T21:55:30.356Z",
+  "platform": "ICEYE-X49",
+  "constellation": "ICEYE",
+  "sar:instrument_mode": "scan",
+  "sar:frequency_band": "X",
+  "sar:center_frequency": 9.65,
+  "sar:polarizations": [
+   "VV"
+  ],
+  "sar:observation_direction": "right",
+  "sat:orbit_state": "descending",
+  "view:off_nadir": 22.545954,
+  "view:incidence_angle": 24.557975,
+  "processing:software": {
+   "forge": "v1.0.1",
+   "processor": "ICEYE_P_1.13.9"
+  },
+  "proj:code": "EPSG:4326",
+  "proj:shape": [
+   69901,
+   17909
+  ],
+  "proj:centroid": {
+   "lat": 24.115091706836658,
+   "lon": -110.83838372599612
+  },
+  "raster:bands": [
+   {
+    "data_type": "ui16",
+    "bits_per_sample": 16
+   }
+  ]
+ },
+ "links": [
+  {
+   "rel": "collection",
+   "href": "../../../collections/iceye-sar.json",
+   "type": "application/json",
+   "title": "ICEYE Open SAR Data Collection"
+  },
+  {
+   "rel": "root",
+   "href": "https://iceye-open-data-catalog.s3.amazonaws.com/catalog.json",
+   "type": "application/json",
+   "title": "ICEYE SAR Open Data"
+  },
+  {
+   "rel": "parent",
+   "href": "https://iceye-open-data-catalog.s3.amazonaws.com/collections/iceye-sar.json",
+   "type": "application/json",
+   "title": "ICEYE Open SAR Data Collection"
+  },
+  {
+   "rel": "thumbnail",
+   "href": "https://iceye-open-data-catalog.s3.amazonaws.com/data/scan/ICEYE_9S31JY_20251104T215427Z_6901406_X49_SC/ICEYE_9S31JY_20251104T215427Z_6901406_X49_SC_THM.png",
+   "type": "image/png",
+   "title": "Thumbnail"
+  },
+  {
+   "rel": "self",
+   "href": "https://iceye-open-data-catalog.s3.amazonaws.com/stac-items/2025/11/ICEYE_9S31JY_20251104T215427Z_6901406_X49_SC.json",
+   "type": "application/geo+json",
+   "title": "ICEYE_9S31JY_20251104T215427Z_6901406_X49_SC"
+  },
+  {
+   "rel": "alternate",
+   "href": "https://geojson.io/#data=data:text/x-url,https://iceye-open-data-catalog.s3.amazonaws.com/stac-items/2025/11/ICEYE_9S31JY_20251104T215427Z_6901406_X49_SC.json",
+   "type": "text/html",
+   "title": "View footprint in geojson.io"
+  }
+ ],
+ "assets": {
+  "grd-json": {
+   "href": "https://iceye-open-data-catalog.s3.amazonaws.com/data/scan/ICEYE_9S31JY_20251104T215427Z_6901406_X49_SC/ICEYE_9S31JY_20251104T215427Z_6901406_X49_SC_GRD.json",
+   "type": "application/geo+json",
+   "roles": [
+    "metadata"
+   ],
+   "title": "GRD metadata"
+  },
+  "grd-cog": {
+   "href": "https://iceye-open-data-catalog.s3.amazonaws.com/data/scan/ICEYE_9S31JY_20251104T215427Z_6901406_X49_SC/ICEYE_9S31JY_20251104T215427Z_6901406_X49_SC_GRD.tif",
+   "type": "application/x-geotiff",
+   "roles": [
+    "data"
+   ],
+   "title": "GRD product"
+  },
+  "qlk-json": {
+   "href": "https://iceye-open-data-catalog.s3.amazonaws.com/data/scan/ICEYE_9S31JY_20251104T215427Z_6901406_X49_SC/ICEYE_9S31JY_20251104T215427Z_6901406_X49_SC_QLK.json",
+   "type": "application/geo+json",
+   "roles": [
+    "metadata"
+   ],
+   "title": "Quicklook Metadata"
+  },
+  "qlk-kml": {
+   "href": "https://iceye-open-data-catalog.s3.amazonaws.com/data/scan/ICEYE_9S31JY_20251104T215427Z_6901406_X49_SC/ICEYE_9S31JY_20251104T215427Z_6901406_X49_SC_QLK.kml",
+   "type": "application/vnd.google-earth.kml+xml",
+   "roles": [
+    "overview"
+   ],
+   "title": "Quicklook KML"
+  },
+  "qlk-cog": {
+   "href": "https://iceye-open-data-catalog.s3.amazonaws.com/data/scan/ICEYE_9S31JY_20251104T215427Z_6901406_X49_SC/ICEYE_9S31JY_20251104T215427Z_6901406_X49_SC_QLK.tif",
+   "type": "application/x-geotiff",
+   "roles": [
+    "thumbnail"
+   ],
+   "title": "Quicklook COG"
+  },
+  "graphic": {
+   "href": "https://iceye-open-data-catalog.s3.amazonaws.com/data/scan/ICEYE_9S31JY_20251104T215427Z_6901406_X49_SC/ICEYE_9S31JY_20251104T215427Z_6901406_X49_SC_THM.png",
+   "type": "image/png",
+   "roles": [
+    "graphic"
+   ],
+   "title": "Thumbnail"
+  }
+ }
+}

@@ -1,0 +1,158 @@
+{
+ "type": "Feature",
+ "stac_version": "1.0.0",
+ "stac_extensions": [
+  "https://stac-extensions.github.io/sat/v1.0.0/schema.json",
+  "https://stac-extensions.github.io/view/v1.0.0/schema.json",
+  "https://stac-extensions.github.io/processing/v1.1.0/schema.json",
+  "https://stac-extensions.github.io/projection/v1.1.0/schema.json"
+ ],
+ "id": "CAPELLA_C13_SM_SLC_HH_20260626121031_20260626121041",
+ "geometry": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     -68.3779705,
+     10.32172345
+    ],
+    [
+     -68.3028739,
+     10.26886154
+    ],
+    [
+     -68.02703539,
+     10.65191312
+    ],
+    [
+     -68.10213787,
+     10.70489111
+    ],
+    [
+     -68.3779705,
+     10.32172345
+    ]
+   ]
+  ]
+ },
+ "bbox": [
+  -68.3779705,
+  10.26886154,
+  -68.02703539,
+  10.70489111
+ ],
+ "properties": {
+  "proj:centroid": {
+   "lon": -68.20250294499999,
+   "lat": 10.486876325
+  },
+  "proj:shape": [
+   48429,
+   9118
+  ],
+  "datetime": "2026-06-26T12:10:36.433188Z",
+  "start_datetime": "2026-06-26T12:10:31.849313Z",
+  "end_datetime": "2026-06-26T12:10:41.017063Z",
+  "locale:datetime": "2026-06-26T08:10:36.433187-0400",
+  "locale:timezone": "America/Caracas",
+  "locale:time": "08:10:36.433187",
+  "platform": "capella-13",
+  "constellation": "capella",
+  "instruments": [
+   "capella-radar-13"
+  ],
+  "sar:instrument_mode": "stripmap",
+  "sar:frequency_band": "X",
+  "sar:center_frequency": 9.65,
+  "sar:polarizations": [
+   "HH"
+  ],
+  "sat:orbit_state": "ascending",
+  "sat:relative_orbit": 6,
+  "sat:absolute_orbit": 9114,
+  "capella:rgt_id": "606_53.1_44_3_20241022T044201_68",
+  "capella:rgt_deviation": 248.472939139483,
+  "sar:product_type": "SLC",
+  "sar:pixel_spacing_range": 1.11,
+  "sar:pixel_spacing_azimuth": 1.07,
+  "sar:looks_range": 1,
+  "sar:looks_azimuth": 1,
+  "sar:looks_equivalent_number": 1,
+  "sar:resolution_range": 0.66,
+  "capella:resolution_ground_range": 1.19,
+  "sar:resolution_azimuth": 1.29,
+  "view:incidence_angle": 33.9,
+  "capella:squint_angle": 0,
+  "capella:layover_angle": 0,
+  "view:azimuth": 305.5,
+  "capella:orbital_plane": 53,
+  "sar:observation_direction": "right",
+  "capella:collect_id": "6f838258-0518-4582-8feb-beaa21466154",
+  "capella:image_length": 52034.021581752124,
+  "capella:image_width": 10092.38263817273,
+  "capella:image_formation_algorithm": "backprojection",
+  "capella:collection_type": "stripmap_50",
+  "processing:software": {
+   "Capella SAR Processor": "3.20.1"
+  },
+  "capella:look_angle": 30.6
+ },
+ "links": [
+  {
+   "rel": "root",
+   "href": "../../../../../catalog.json",
+   "type": "application/json",
+   "title": "Capella Open Data"
+  },
+  {
+   "rel": "collection",
+   "href": "../../../../../capella-open-data-by-use-case/capella-open-data-insar/capella-open-data-insar-moron-epicenter/capella-open-data-insar-moron-epicenter-slc/collection.json",
+   "type": "application/json",
+   "title": "SLC"
+  },
+  {
+   "rel": "parent",
+   "href": "../catalog.json",
+   "type": "application/json",
+   "title": "Capella Open Data 2026-06-26"
+  }
+ ],
+ "assets": {
+  "HH": {
+   "href": "https://capella-open-data.s3.amazonaws.com/data/2026/6/26/CAPELLA_C13_SM_SLC_HH_20260626121031_20260626121041/CAPELLA_C13_SM_SLC_HH_20260626121031_20260626121041.tif",
+   "type": "image/tiff; application=geotiff",
+   "title": "Data file",
+   "sar:polarizations": [
+    "HH"
+   ],
+   "roles": [
+    "data"
+   ]
+  },
+  "metadata": {
+   "href": "https://capella-open-data.s3.amazonaws.com/data/2026/6/26/CAPELLA_C13_SM_SLC_HH_20260626121031_20260626121041/CAPELLA_C13_SM_SLC_HH_20260626121031_20260626121041_extended.json",
+   "type": "application/json",
+   "title": "Extended Metadata",
+   "roles": [
+    "metadata"
+   ]
+  },
+  "preview": {
+   "href": "https://capella-open-data.s3.amazonaws.com/data/2026/6/26/CAPELLA_C13_SM_GEO_HH_20260626121031_20260626121041/CAPELLA_C13_SM_GEO_HH_20260626121031_20260626121041_preview.tif",
+   "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+   "title": "Preview image",
+   "roles": [
+    "overview"
+   ]
+  },
+  "thumbnail": {
+   "href": "https://capella-open-data.s3.amazonaws.com/data/2026/6/26/CAPELLA_C13_SM_GEO_HH_20260626121031_20260626121041/CAPELLA_C13_SM_GEO_HH_20260626121031_20260626121041_thumb.png",
+   "type": "image/png",
+   "title": "Thumbnail image",
+   "roles": [
+    "thumbnail"
+   ]
+  }
+ },
+ "collection": "capella-open-data-insar-moron-epicenter-slc"
+}

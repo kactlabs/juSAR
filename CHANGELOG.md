@@ -17,6 +17,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   SAR-tuned prompts (`jusar/prompts/*.txt`), checked against the SAR ontology by Juuri (FR-B5). Triples
   that break the ontology are quarantined and listed in the report. `sar_llm()` is the prompt wrapper.
 - `jusar.OllamaLLM` and `jusar.OllamaEmbedder`, re-exported from Juuri.
+- Pluggable reader interface (FR-B6): a new metadata format is one `Reader` subclass with `units()` and
+  `parse()`. `Reader.ingest()` gives it the shared error handling, dry run and replace. `SceneBuilder` makes
+  the standard scene entities and facts and checks values against the ontology. Readers can be registered
+  by name (`register`, `get`, `ingest`). The STAC and SAFE readers are now `StacReader` and `SafeReader`.
+- Commercial and new-mission metadata (FR-B7). Capella, ICEYE and Umbra STAC Items ingest through
+  `ingest_stac()`. `ingest_nisar()` reads NISAR granule metadata (UMM-G JSON from NASA CMR) for RSLC,
+  GSLC and GCOV products. It rejects pair products.
+- Ontology v2: `SlidingSpotlight` (under Spotlight) and product types GEC, GTC, GEO (under GTC),
+  SICD, RSLC and GSLC (under SLC), SIDD, CPHD and GCOV. `MODE_ALIASES` maps Capella `sliding_spotlight`
+  and ICEYE `scan` to their classes.
 - `ReaderError`, the base class of `StacError` and `SafeError`.
 - Re-ingesting a scene replaces only its facts (FR-B4). Every new fact is checked against the store as it
   will be after the old facts are removed, including entity types, so a failing re-ingest changes nothing.
@@ -47,6 +57,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the steps in one atomic `migrate()`, and `stale_scenes()` lists the scenes to re-ingest.
 
 ### Changed
+- Imaging modes are matched in any letter case and named by their class (`spotlight` and `SPOTLIGHT` are
+  the `Spotlight` entity).
+- Platform and mission names are lower-cased by every reader (`ICEYE-X31` is `iceye-x31`).
+- `parse_item()` returns a `(scene ID, facts)` tuple, like every reader's `parse()`.
+- `orbit_state` values are matched in any letter case, so SAFE's `DESCENDING` and STAC's `descending` give
+  the same `descending` entity.
 - STAC: `PART_OF` is not added when `constellation` equals `platform`; the name is one Platform entity.
 - `jusar.SAR` is now the v2 module. The v1 module is kept unchanged as `jusar.ontology.SAR_V1`.
 - `sat:orbit_state` is mapped to `HAS_ORBIT_STATE` and no longer listed in `UNMAPPED_STAC`.

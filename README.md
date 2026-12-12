@@ -16,7 +16,7 @@ v0.1.0 is early and the API may change. Implemented so far:
 |---|---|
 | SAR ontology | `jusar.SAR`, a Juuri module named `sar` that requires `core` |
 | Classes | Mission, Platform, Sensor, ImagingMode, Acquisition, Product, ProductType, FrequencyBand, Polarization, Orbit, Track, Frame, Footprint, AreaOfInterest, GroundTarget, ProcessingStep, Algorithm, Organization, Publication |
-| Vocabularies | Bands (`XBand`, `CBand`, `SBand`, `LBand`, `PBand`), polarizations (HH, HV, VH, VV), modes (Stripmap, ScanSAR, Spotlight, IW, EW, SM, WV), product types (RAW, SLC, GRD, Interferogram, Coherence, Displacement), orbit states (Ascending, Descending, Geostationary, Crossing) |
+| Vocabularies | Bands (`XBand`, `CBand`, `SBand`, `LBand`, `PBand`), polarizations (HH, HV, VH, VV), modes (Stripmap, ScanSAR, Spotlight, SlidingSpotlight, IW, EW, SM, WV), product types (RAW, SLC, GRD, Interferogram, Coherence, Displacement, and vendor types GEC, GTC, GEO, SICD, SIDD, CPHD, RSLC, GSLC, GCOV), orbit states (Ascending, Descending, Geostationary, Crossing) |
 | Relations | `CARRIES`, `ACQUIRED_BY`, `IN_MODE`, `HAS_POLARIZATION`, `ON_TRACK`, `COVERS`, `DERIVED_FROM`, `PROCESSED_WITH`, `OBSERVES`, `DETECTED`, `PART_OF`, `OPERATED_BY`, `DESCRIBED_IN`, `IN_BAND`, `HAS_PRODUCT_TYPE`, `HAS_ORBIT_STATE`, `ACQUIRED_AT`, `STARTS_AT`, `ENDS_AT`, `HAS_GEOMETRY`, `ON_ORBIT` |
 | Rules | `PART_OF` and `DERIVED_FROM` are transitive. `ACQUIRED_BY` and `IN_MODE` are functional, and `IN_MODE` allows at most one per acquisition |
 | InSAR check | `is_insar_pair()` and `insar_pair_problems()` check that two acquisitions share track and mode |
@@ -24,6 +24,8 @@ v0.1.0 is early and the API may change. Implemented so far:
 | Ontology releases | `sar_schema()` versions the store by ontology release, `upgrade()` runs each release's migrate step, and `stale_scenes()` lists the scenes to re-ingest |
 | STAC ingest | `ingest_stac()` reads STAC Items (dict, file or folder) into the graph with no LLM call |
 | SAFE ingest | `ingest_safe()` reads Sentinel-1 SAFE products (folder, manifest or zip) from `manifest.safe` and the annotation XML, with no LLM call |
+| Commercial and new missions | Capella, ICEYE and Umbra STAC Items through `ingest_stac()`; NISAR granule metadata (NASA CMR UMM-G) through `ingest_nisar()` |
+| Reader interface | A new metadata format is one `Reader` subclass. `SceneBuilder` gives every reader the same scene shape |
 | Text extraction | `ingest_text()` extracts facts from papers, mission handbooks and event reports with an LLM and SAR-tuned prompts, checked against the SAR ontology |
 | EO ontology import | `load_turtle()` and `load_shacl()` layer existing OWL/Turtle ontologies and SHACL shapes on top of `sar` |
 
@@ -120,6 +122,84 @@ Both readers use the Item or product ID as the Juuri source. Re-ingesting a scen
 - **Not a conflict check.** Functional rules such as one mode per acquisition are not enforced on add. If another source still states the old mode, both modes remain, and `kg.conflicts()` reports them.
 
 Speed: Juuri's `remove_source()` rebuilds the whole store once per re-ingested scene. Its rebuild also compares a triple's provenance records pairwise. Facts every scene states, such as `sentinel-1a PART_OF sentinel-1`, therefore make each re-ingest slower as the store grows: about 0.26 s per scene on a 2,000-scene store. First ingest is not affected. Both costs need fixes in Juuri.
+
+## Commercial and new missions
+
+Capella, ICEYE and Umbra publish STAC Items with the `sar` and `sat` fields juSAR reads, so `ingest_stac()` reads them. They need no reader of their own. The tests use real Items from each company's open data catalog.
+
+| Mission | Modes in their STAC | juSAR class | Product types |
+|---|---|---|---|
+| Capella | `stripmap`, `spotlight`, `sliding_spotlight` | Stripmap, Spotlight, SlidingSpotlight | SLC, GEO, GEC, SICD, SIDD, CPHD |
+| ICEYE | `stripmap`, `spotlight`, `scan` | Stripmap, Spotlight, ScanSAR | not on the Item (each Item carries several products as assets) |
+| Umbra | `SPOTLIGHT` | Spotlight | GEC |
+
+- **Mode names:** they are matched in any letter case. The two names that differ from a class name are listed in `jusar.ontology.MODE_ALIASES`: Capella `sliding_spotlight`, and ICEYE `scan`, which ICEYE's product specification describes as ScanSAR (TOPSAR). Mode entities are named by their class, so `spotlight` from Capella and `SPOTLIGHT` from Umbra are the same `Spotlight` entity.
+- **Platform names:** platform and mission names are lower-cased, e.g. `ICEYE-X31` becomes `iceye-x31`. That matches Sentinel-1, Capella and the text-extraction prompt.
+- **Vendor product types:** they are classes under the type they are a kind of, so a query for SLC also finds SICD, RSLC and GSLC. GEO is under GTC.
+
+NISAR metadata comes from NASA CMR as UMM-G JSON (`https://cmr.earthdata.nasa.gov/search/granules.umm_json?short_name=NISAR_L1_RSLC_V1`):
+
+```python
+report = js.ingest_nisar(kg, "nisar_granules/")   # CMR responses, CMR items or UMM-G records; files, folders or dicts
+```
+
+It reads the platform, the band from the instrument (L-SAR is L-band), the product type, the polarizations of every frequency, the pass, track, orbit, start and end time, and the footprint.
+
+- **Product types:** RSLC, GSLC and GCOV are supported. Pair products (RIFG, RUNW, GUNW, ROFF, GOFF) come from two acquisitions and raise `NisarError`.
+- **No mode:** NISAR metadata names no imaging mode, so NISAR scenes have no `IN_MODE` fact, and `is_insar_pair()` reports the missing mode.
+
+## Writing a reader
+
+A new metadata format, such as a vendor JSON or HDF5 metadata, is one `Reader` subclass. It says how to find its units (one unit becomes one scene) and how to parse a unit. `SceneBuilder` makes the standard entities and facts, and checks each value against the ontology.
+
+```python
+import json
+from pathlib import Path
+from jusar.readers import Reader, ReaderError, SceneBuilder, Unit, register
+
+class VendorError(ReaderError):
+    pass
+
+@register
+class VendorReader(Reader):
+    name = "vendor"
+    error = VendorError
+
+    def units(self, inputs, ignored):
+        for path in sorted(Path(inputs).glob("*.json")):
+            yield Unit(json.loads(path.read_text()), where=str(path), file=str(path))
+
+    def parse(self, unit):
+        m = unit.data
+        scene = SceneBuilder(m["scene"], self.error, unit.where, chunk=unit.file)
+        scene.platform(m["sat"], mission=m["fleet"])
+        scene.mode(m["beam"])
+        scene.polarizations(m["pol"])
+        scene.band_from_frequency(m["freq_ghz"])
+        scene.starts_at(m["t0"])
+        scene.footprint(m["aoi"])
+        return scene.build()
+
+report = VendorReader().ingest(kg, "deliveries/")
+# or, once registered: jusar.readers.ingest(kg, "deliveries/", "vendor")
+```
+
+`Reader.ingest()` does the rest, the same way as for STAC and SAFE:
+
+- It handles `on_error` and rejects duplicate scene IDs.
+- It checks the store's schema, dry-runs every fact before anything changes, and replaces re-ingested scenes.
+- Every fact gets the scene ID as its source and confidence 1.0.
+
+| `SceneBuilder` method | Fact |
+|---|---|
+| `platform(name, mission=None)` | `ACQUIRED_BY`, and `PART_OF` the mission |
+| `mode`, `band`, `band_from_frequency(ghz)`, `polarizations`, `product_type`, `orbit_state` | `IN_MODE`, `IN_BAND`, `HAS_POLARIZATION`, `HAS_PRODUCT_TYPE`, `HAS_ORBIT_STATE`; a value the ontology lacks raises the reader's error |
+| `track(mission, relative_orbit)`, `orbit(platform, absolute_orbit)` | `ON_TRACK <mission>/track/<n>`, `ON_ORBIT <platform>/orbit/<n>` |
+| `acquired_at`, `starts_at`, `ends_at` | `ACQUIRED_AT`, `STARTS_AT`, `ENDS_AT`; RFC 3339 times with an offset, stored in UTC |
+| `footprint(geojson)` | `COVERS <id>#footprint`, `HAS_GEOMETRY` |
+| `fact(s, p, o, subject_type, object_type)` | any other fact; the ontology checks it on ingest |
+
+Each method takes `chunk=` to cite a different file than the scene's default, as the SAFE reader does for its annotations. `jusar.readers.get("stac")` and `get("safe")` return the built-in readers.
 
 ## Text extraction
 

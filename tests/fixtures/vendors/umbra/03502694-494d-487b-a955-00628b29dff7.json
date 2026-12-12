@@ -1,0 +1,211 @@
+{
+ "type": "Feature",
+ "stac_version": "1.1.0",
+ "stac_extensions": [
+  "https://stac-extensions.github.io/view/v1.0.0/schema.json",
+  "https://stac-extensions.github.io/sar/v1.0.0/schema.json",
+  "https://stac-extensions.github.io/sat/v1.0.0/schema.json",
+  "https://stac-extensions.github.io/processing/v1.2.0/schema.json"
+ ],
+ "id": "03502694-494d-487b-a955-00628b29dff7",
+ "geometry": {
+  "type": "Polygon",
+  "coordinates": [
+   [
+    [
+     -77.03986521981084,
+     3.77912601466183,
+     46.259827672543445
+    ],
+    [
+     -77.08468369848843,
+     3.783352999327863,
+     46.261174139274004
+    ],
+    [
+     -77.08889031347421,
+     3.7383318621686716,
+     46.26007363538214
+    ],
+    [
+     -77.04407411267945,
+     3.7341050898839185,
+     46.26117531715938
+    ],
+    [
+     -77.03986521981084,
+     3.77912601466183,
+     46.259827672543445
+    ]
+   ]
+  ]
+ },
+ "bbox": [
+  -77.08889031347421,
+  3.7341050898839185,
+  -77.03986521981084,
+  3.783352999327863
+ ],
+ "properties": {
+  "datetime": "2025-01-10T03:03:06.400000Z",
+  "created": "2025-01-11T02:31:23.918072Z",
+  "updated": "2025-01-11T02:31:23.918102Z",
+  "start_datetime": "2025-01-10T03:03:03Z",
+  "end_datetime": "2025-01-10T03:03:09.800000Z",
+  "license": "CC-BY-4.0",
+  "providers": [
+   {
+    "name": "Umbra Lab Inc",
+    "description": "Next-generation space systems for observing the Earth in unprecedented fidelity.",
+    "roles": [
+     "producer",
+     "processor",
+     "licensor",
+     "host"
+    ],
+    "url": "https://umbra.space"
+   }
+  ],
+  "platform": "Umbra-07",
+  "constellation": "umbra",
+  "umbra:grazing_angle_degrees": 49.53863690946318,
+  "umbra:squint_angle_engineering_degrees": -73.23172555196938,
+  "umbra:squint_angle_exploitation_degrees": 16.768274448030624,
+  "umbra:squint_angle_degrees_off_broadside": 16.768274448030624,
+  "umbra:slant_range_meters": 721689.9532756084,
+  "umbra:collect_id": "9c34138c-2c24-4043-af7a-dc29d8877c07",
+  "umbra:collect_ids": [
+   "9c34138c-2c24-4043-af7a-dc29d8877c07"
+  ],
+  "umbra:organization_id": "org_HgEDPd6K5ZgziQ2u",
+  "umbra:task_id": "ed6f103b-2ee8-4d83-ac70-4629d1f95d0c",
+  "umbra:best_resolution_range_meters": 0.4370310389982372,
+  "umbra:best_resolution_azimuth_meters": 0.2004355492629271,
+  "view:azimuth": 95.36359196120986,
+  "view:incidence_angle": 40.46136309053682,
+  "sar:product_type": "GEC",
+  "sar:instrument_mode": "SPOTLIGHT",
+  "sar:polarizations": [
+   "VV"
+  ],
+  "sar:resolution_range": 0.49999999944269036,
+  "sar:resolution_azimuth": 0.2500000002940245,
+  "sar:frequency_band": "X",
+  "sar:looks_azimuth": 2,
+  "sar:looks_range": 1,
+  "sar:observation_direction": "left",
+  "sar:center_frequency": 9.57371111974964,
+  "sat:orbit_state": "ascending",
+  "processing:software": {
+   "Umbra SAR Processor": "4.6.2"
+  }
+ },
+ "links": [
+  {
+   "rel": "root",
+   "href": "../../../../catalog.json",
+   "type": "application/json",
+   "title": "Umbra Open SAR Data"
+  },
+  {
+   "rel": "parent",
+   "href": "../catalog.json",
+   "type": "application/json",
+   "title": "2025-01-10"
+  }
+ ],
+ "assets": {
+  "2025-01-10-03-03-02_UMBRA-07.stac.v2.json": {
+   "href": "",
+   "type": "application/geo+json",
+   "title": "STAC_METADATA",
+   "description": "MONOSTATIC STAC_METADATA",
+   "roles": [
+    "metadata"
+   ]
+  },
+  "2025-01-10-03-03-02_UMBRA-07_ANALYSIS.zip": {
+   "href": "",
+   "type": "application/octet-stream",
+   "title": "COLLECT_ANALYSIS",
+   "description": "MONOSTATIC COLLECT_ANALYSIS",
+   "roles": [
+    "data"
+   ]
+  },
+  "2025-01-10-03-03-02_UMBRA-07_CSI_MM.tif": {
+   "href": "",
+   "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+   "title": "CSI_TIFF",
+   "description": "MONOSTATIC CSI_TIFF",
+   "roles": [
+    "data"
+   ]
+  },
+  "2025-01-10-03-03-02_UMBRA-07_CSI_SIDD_MM.nitf": {
+   "href": "",
+   "type": "application/vnd.nitf",
+   "title": "CSI_SIDD",
+   "description": "MONOSTATIC CSI_SIDD",
+   "roles": [
+    "data"
+   ]
+  },
+  "2025-01-10-03-03-02_UMBRA-07_MM.cphd": {
+   "href": "",
+   "type": "application/octet-stream",
+   "title": "CPHD",
+   "description": "https://nsgreg.nga.mil/doc/view?i=4638",
+   "roles": [
+    "data"
+   ]
+  },
+  "2025-01-10-03-03-02_UMBRA-07_MM.json": {
+   "href": "",
+   "type": "application/json",
+   "title": "METADATA",
+   "description": "MONOSTATIC METADATA",
+   "roles": [
+    "metadata"
+   ]
+  },
+  "2025-01-10-03-03-02_UMBRA-07_MM.tif": {
+   "href": "",
+   "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+   "title": "TIFF",
+   "description": "MONOSTATIC TIFF",
+   "roles": [
+    "data",
+    "overview"
+   ]
+  },
+  "2025-01-10-03-03-02_UMBRA-07_RAW.bin": {
+   "href": "",
+   "type": "application/octet-stream",
+   "title": "RAW_COLLECT",
+   "description": "MONOSTATIC RAW_COLLECT",
+   "roles": [
+    "data"
+   ]
+  },
+  "2025-01-10-03-03-02_UMBRA-07_SICD_MM.nitf": {
+   "href": "",
+   "type": "application/vnd.nitf",
+   "title": "SICD",
+   "description": "Sensor Independent Complex Data",
+   "roles": [
+    "data"
+   ]
+  },
+  "2025-01-10-03-03-02_UMBRA-07_SIDD_MM.nitf": {
+   "href": "",
+   "type": "application/vnd.nitf",
+   "title": "SIDD",
+   "description": "Sensor Independent Derived Data",
+   "roles": [
+    "data"
+   ]
+  }
+ },
+ "collection": "umbra-sar"
+}

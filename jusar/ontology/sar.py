@@ -18,6 +18,23 @@ PRODUCT_TYPES: Tuple[str, ...] = ("RAW", "SLC", "GRD")
 DERIVED_PRODUCT_TYPES: Tuple[str, ...] = ("Interferogram", "Coherence", "Displacement")
 # v2: values of STAC sat:orbit_state, as classes.
 ORBIT_STATES: Tuple[str, ...] = ("Ascending", "Descending", "Geostationary", "Crossing")
+# v2: modes and product types of commercial and new missions (FR-B7), as {class: parent}.
+# A vendor type that is a kind of an existing one has it as parent, so a query for SLC also finds RSLC.
+MODES_V2: Dict[str, str] = {"SlidingSpotlight": "Spotlight"}            # Capella sliding_spotlight
+PRODUCT_TYPES_V2: Dict[str, str] = {
+    "GEC": "ProductType",    # Geocoded Ellipsoid Corrected (STAC product:type, Capella, Umbra)
+    "GTC": "ProductType",    # Geocoded Terrain Corrected (STAC product:type)
+    "GEO": "GTC",            # Capella: Geocoded Terrain Corrected
+    "SICD": "SLC",           # Sensor Independent Complex Data (NGA format of a complex image; Capella, Umbra)
+    "SIDD": "ProductType",   # Sensor Independent Derived Data (NGA format of a detected image)
+    "CPHD": "ProductType",   # Compensated Phase History Data
+    "RSLC": "SLC",           # NISAR Range Doppler Single Look Complex
+    "GSLC": "SLC",           # NISAR Geocoded Single Look Complex
+    "GCOV": "ProductType",   # NISAR Geocoded Polarimetric Covariance
+}
+ALL_MODES: Tuple[str, ...] = MODES + tuple(MODES_V2)
+# Product types a metadata reader may state. Interferogram, Coherence and Displacement are derived in juSAR.
+METADATA_PRODUCT_TYPES: Tuple[str, ...] = PRODUCT_TYPES + tuple(PRODUCT_TYPES_V2)
 
 
 def band_class(band: str) -> str:
@@ -83,6 +100,10 @@ def _v2(b: SchemaBuilder) -> None:
     for state in ORBIT_STATES:
         b.cls(state, parent="OrbitState")
     b.disjoint(*ORBIT_STATES)
+    for name, parent in MODES_V2.items():
+        b.cls(name, parent=parent)
+    for name, parent in PRODUCT_TYPES_V2.items():
+        b.cls(name, parent=parent)
     b.cls("Instant", parent="Entity")
     b.cls("Geometry", parent="Entity")
     b.relation("HAS_ORBIT_STATE", "Acquisition", "OrbitState", functional=True)
@@ -111,4 +132,5 @@ SAR_V1: Module = build("v1")
 SAR: Module = build()
 
 __all__: List[str] = ["SAR", "SAR_V1", "VERSION", "VERSIONS", "BANDS", "POLARIZATIONS", "MODES", "PRODUCT_TYPES",
-                      "DERIVED_PRODUCT_TYPES", "ORBIT_STATES", "band_class", "build"]
+                      "DERIVED_PRODUCT_TYPES", "ORBIT_STATES", "MODES_V2", "PRODUCT_TYPES_V2", "ALL_MODES",
+                      "METADATA_PRODUCT_TYPES", "band_class", "build"]

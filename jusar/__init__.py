@@ -4,11 +4,12 @@ from juuri import OllamaEmbedder, OllamaLLM
 from .extract import ExtractPromptError, TextIngest, ingest_text, sar_llm
 from .ontology import (SAR, MappingError, MigrationError, insar_pair_problems, is_insar_pair, load_shacl,
                        load_turtle, sar_schema, stac_class, stale_scenes, upgrade)
-from .readers import (ReaderError, SafeError, SafeIngest, StacError, StacIngest, ingest_safe, ingest_stac,
-                      source_file)
+from .readers import (NisarError, ReaderError, SafeError, SafeIngest, StacError, StacIngest, ingest_nisar,
+                      ingest_safe, ingest_stac, source_file)
 
 __version__ = "0.1.0"
-__all__ = ["SAR", "ExtractPromptError", "MappingError", "MigrationError", "OllamaEmbedder", "OllamaLLM",
-           "ReaderError", "SafeError", "SafeIngest", "StacError", "StacIngest", "TextIngest", "ingest_safe",
+__all__ = ["SAR", "ExtractPromptError", "MappingError", "MigrationError", "NisarError", "OllamaEmbedder",
+           "OllamaLLM", "ReaderError", "SafeError", "SafeIngest", "StacError", "StacIngest", "TextIngest",
+           "ingest_nisar", "ingest_safe",
            "ingest_stac", "ingest_text", "insar_pair_problems", "is_insar_pair", "load_shacl", "load_turtle",
            "sar_llm", "sar_schema", "source_file", "stac_class", "stale_scenes", "upgrade"]

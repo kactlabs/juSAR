@@ -257,5 +257,5 @@ def test_canonical_geometry_is_key_order_independent():
 
 
 def test_parse_item_touches_no_store():
-    parsed = parse_item(item1())
-    assert parsed.item_id == ID1 and parsed.chunk_id is None and parsed.facts
+    scene_id, facts = parse_item(item1())
+    assert scene_id == ID1 and facts and all(f[5] is None for f in facts)  # a dict has no file
