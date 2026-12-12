@@ -33,6 +33,24 @@ PRODUCT_TYPES_V2: Dict[str, str] = {
     "GCOV": "ProductType",   # NISAR Geocoded Polarimetric Covariance
 }
 ALL_MODES: Tuple[str, ...] = MODES + tuple(MODES_V2)
+# v2: numeric parameters (FR-C4). Each dimension is a Quantity class; each parameter is a functional relation.
+DIMENSIONS: Tuple[str, ...] = ("Angle", "Length", "Frequency", "Duration", "Decibel", "Number")
+PARAMETERS: Dict[str, str] = {
+    "INCIDENCE_ANGLE": "Angle",
+    "CENTER_FREQUENCY": "Frequency",
+    "BANDWIDTH": "Frequency",
+    "WAVELENGTH": "Length",
+    "RESOLUTION_RANGE": "Length",
+    "RESOLUTION_AZIMUTH": "Length",
+    "PIXEL_SPACING_RANGE": "Length",
+    "PIXEL_SPACING_AZIMUTH": "Length",
+    "LOOKS_RANGE": "Number",
+    "LOOKS_AZIMUTH": "Number",
+    "LOOKS_EQUIVALENT_NUMBER": "Number",
+    "NESZ": "Decibel",
+    "PERPENDICULAR_BASELINE": "Length",
+    "TEMPORAL_BASELINE": "Duration",
+}
 # Product types a metadata reader may state. Interferogram, Coherence and Displacement are derived in juSAR.
 METADATA_PRODUCT_TYPES: Tuple[str, ...] = PRODUCT_TYPES + tuple(PRODUCT_TYPES_V2)
 
@@ -114,6 +132,13 @@ def _v2(b: SchemaBuilder) -> None:
     b.relation("HAS_GEOMETRY", "Entity", "Geometry", functional=True)
     # Absolute orbit of an acquisition (sat:absolute_orbit, SAFE orbitNumber), for FR-B2.
     b.relation("ON_ORBIT", "Acquisition", "Orbit", functional=True)
+    # Numeric parameters with units (FR-C4). A value is a Quantity entity named by its canonical text
+    # ("0.0555 m", "29.1..46 deg"), until Juuri has typed literals.
+    b.cls("Quantity", parent="Entity")
+    for dimension in DIMENSIONS:
+        b.cls(dimension, parent="Quantity")
+    for relation, dimension in PARAMETERS.items():
+        b.relation(relation, "Entity", dimension, functional=True)
 
 
 _STEPS = {"v1": _v1, "v2": _v2}
@@ -134,4 +159,4 @@ SAR: Module = build()
 
 __all__: List[str] = ["SAR", "SAR_V1", "VERSION", "VERSIONS", "BANDS", "POLARIZATIONS", "MODES", "PRODUCT_TYPES",
                       "DERIVED_PRODUCT_TYPES", "ORBIT_STATES", "MODES_V2", "PRODUCT_TYPES_V2", "ALL_MODES",
-                      "METADATA_PRODUCT_TYPES", "band_class", "build"]
+                      "METADATA_PRODUCT_TYPES", "DIMENSIONS", "PARAMETERS", "band_class", "build"]

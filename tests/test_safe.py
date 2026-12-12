@@ -104,7 +104,9 @@ def test_same_shape_as_stac_for_one_scene():
                        "end_datetime": "2021-04-01T05:26:48.793373Z", "platform": "sentinel-1b",
                        "constellation": "sentinel-1", "sar:instrument_mode": "IW", "sar:frequency_band": "C",
                        "sar:polarizations": ["VV", "VH"], "sar:product_type": "GRD",
-                       "sat:orbit_state": "descending", "sat:relative_orbit": 168, "sat:absolute_orbit": 26269},
+                       "sat:orbit_state": "descending", "sat:relative_orbit": 168, "sat:absolute_orbit": 26269,
+                       "sar:center_frequency": 5.40500045433435, "view:incidence_angle": 38.92921583041158,
+                       "sar:pixel_spacing_range": 10, "sar:pixel_spacing_azimuth": 10.0},
     }
     a, b = store(), store()
     js.ingest_stac(a, stac_item)

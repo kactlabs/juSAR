@@ -24,6 +24,7 @@ STANDARDS: Mapping[str, str] = {
     "stac:sat": "https://stac-extensions.github.io/sat/v1.2.0/schema.json",
     "stac:product": "https://stac-extensions.github.io/product/v1.1.0/schema.json",
     "stac:instruments": "https://stac-extensions.github.io/instruments/v0.2.0/schema.json",
+    "stac:view": "https://stac-extensions.github.io/view/v1.0.0/schema.json",
     "ceos:nrb": "CEOS CARD4L Normalised Radar Backscatter PFS v5.5",
 }
 
@@ -92,6 +93,19 @@ TABLE: Tuple[TermMapping, ...] = (
     TermMapping("ON_TRACK", "relation", ("sat:relative_orbit",), ()),
     TermMapping("ON_ORBIT", "relation", ("sat:absolute_orbit",), ("1.6.5 Source Data Orbit Information",)),
     TermMapping("PART_OF", "relation", ("constellation",), ()),
+    TermMapping("CENTER_FREQUENCY", "relation", ("sar:center_frequency",),
+                ("1.6.4 Source Data Acquisition Parameters: Centre frequency",)),
+    TermMapping("BANDWIDTH", "relation", ("sar:bandwidth",), ()),
+    TermMapping("INCIDENCE_ANGLE", "relation", ("view:incidence_angle",), ()),
+    TermMapping("RESOLUTION_RANGE", "relation", ("sar:resolution_range",), ()),
+    TermMapping("RESOLUTION_AZIMUTH", "relation", ("sar:resolution_azimuth",), ()),
+    TermMapping("PIXEL_SPACING_RANGE", "relation", ("sar:pixel_spacing_range",), ()),
+    TermMapping("PIXEL_SPACING_AZIMUTH", "relation", ("sar:pixel_spacing_azimuth",), ()),
+    TermMapping("LOOKS_RANGE", "relation", ("sar:looks_range",),
+                ("1.6.6 Source Data Processing Information: Range number of Looks",)),
+    TermMapping("LOOKS_AZIMUTH", "relation", ("sar:looks_azimuth",),
+                ("1.6.6 Source Data Processing Information: Azimuth number of Looks",)),
+    TermMapping("LOOKS_EQUIVALENT_NUMBER", "relation", ("sar:looks_equivalent_number",), ()),
     TermMapping("COVERS", "relation", ("geometry",), ()),
     TermMapping("HAS_GEOMETRY", "relation", ("geometry",), ()),
     TermMapping("HAS_ORBIT_STATE", "relation", ("sat:orbit_state",),
@@ -106,15 +120,6 @@ TABLE: Tuple[TermMapping, ...] = (
 
 # STAC fields of the sar and sat extensions that no ontology term holds yet, with the requirement that adds them.
 UNMAPPED_STAC: Mapping[str, str] = {
-    "sar:center_frequency": "FR-C4 numeric parameters with units",
-    "sar:bandwidth": "FR-C4 numeric parameters with units",
-    "sar:resolution_range": "FR-C4 numeric parameters with units",
-    "sar:resolution_azimuth": "FR-C4 numeric parameters with units",
-    "sar:pixel_spacing_range": "FR-C4 numeric parameters with units",
-    "sar:pixel_spacing_azimuth": "FR-C4 numeric parameters with units",
-    "sar:looks_range": "FR-C4 numeric parameters with units",
-    "sar:looks_azimuth": "FR-C4 numeric parameters with units",
-    "sar:looks_equivalent_number": "FR-C4 numeric parameters with units",
     "sar:observation_direction": "no ontology term for antenna pointing yet",
     "sar:relative_burst": "no ontology term for bursts yet",
     "sar:beam_ids": "no ontology term for beams yet",

@@ -28,11 +28,12 @@ v0.1.0 is early and the API may change. Implemented so far:
 | Footprints and AOIs | `aoi()` reads WGS84 polygons from GeoJSON or WKT; `add_aoi()` stores an area of interest; `footprint_of()` and `geometry_of()` read polygons back |
 | Spatial filters | `intersects`, `within` and `contains` on any entity or query result, and a `SpatialIndex` (R-tree) for finding scenes in an area |
 | Time windows | Acquisition start and stop as UTC datetimes; `overlaps` and `within` window filters exact to the second, and a `TimeIndex` |
+| Numeric parameters | Incidence angle, frequency, wavelength, resolution, pixel spacing, looks, NESZ and baselines with units; `range_filter()` |
 | Reader interface | A new metadata format is one `Reader` subclass. `SceneBuilder` gives every reader the same scene shape |
 | Text extraction | `ingest_text()` extracts facts from papers, mission handbooks and event reports with an LLM and SAR-tuned prompts, checked against the SAR ontology |
 | EO ontology import | `load_turtle()` and `load_shacl()` layer existing OWL/Turtle ontologies and SHACL shapes on top of `sar` |
 
-Not built yet: numeric facts, coverage and lineage queries, reasoner plugins, export. See `juSAR-library-requirements.md` for the plan.
+Not built yet: coverage and lineage queries, reasoner plugins, export. See `juSAR-library-requirements.md` for the plan.
 
 ## Quick start
 
@@ -212,6 +213,45 @@ index.acquisitions("2026-03-01", "2026-03-31")
 - **Index:** `TimeIndex` is a snapshot. Call `rebuild()` after ingesting. With 100,000 acquisitions it builds in about 1.1 s, a one-day window takes 0.2 ms, and a one-month window takes about 5 ms.
 - **Query limit:** as with `spatial_query()`, the query's own `limit` applies before filtering.
 
+## Numeric parameters
+
+Values with units are stored as `Quantity` entities in their dimension's canonical unit, so the same value always has the same name:
+
+| Dimension | Canonical unit | Accepted units | Parameters |
+|---|---|---|---|
+| Angle | deg | `deg`, `degree(s)`, `°` | `INCIDENCE_ANGLE` |
+| Length | m | `m`, `km`, `cm`, `mm` | `WAVELENGTH`, `RESOLUTION_RANGE`, `RESOLUTION_AZIMUTH`, `PIXEL_SPACING_RANGE`, `PIXEL_SPACING_AZIMUTH`, `PERPENDICULAR_BASELINE` |
+| Frequency | Hz | `Hz`, `kHz`, `MHz`, `GHz` | `CENTER_FREQUENCY`, `BANDWIDTH` |
+| Duration | s | `s`, `min`, `h`, `d`, `day(s)` | `TEMPORAL_BASELINE` |
+| Decibel | dB | `dB` | `NESZ` |
+| Number | none | none | `LOOKS_RANGE`, `LOOKS_AZIMUTH`, `LOOKS_EQUIVALENT_NUMBER` |
+
+```python
+js.add_value(kg, "C-SAR", "wavelength", 5.55, "cm", source="s1_handbook.txt", subject_type="Sensor")   # '0.0555 m'
+js.add_value(kg, "IW", "incidence_angle", (29.1, 46.0), "deg", source="s1_handbook.txt", subject_type="IW")
+js.value_of(kg, "IW", "incidence_angle").text       # '29.1..46 deg'
+js.Quantity.parse("5.405 GHz").text                 # '5405000000 Hz'
+
+js.range_filter(kg, scenes, "incidence_angle", 30, 40, "deg")             # overlaps (default)
+js.range_filter(kg, modes, "incidence_angle", "29..46 deg", op="within")
+js.range_filter(kg, ifgs, "temporal_baseline", high="12 days")
+js.range_query(kg, spec, "resolution_range", high="1 m", var="?scene")
+```
+
+- **Conversion:** values are converted exactly with decimal arithmetic. `5.55 cm` and `0.0555 m` are the same entity.
+- **Ranges:** a value can be a range, both ends included. A mode's incidence range from a handbook is one fact.
+- **Unit checks:** a value in the wrong dimension, an unknown unit, or a number without a unit for a parameter that needs one raises `QuantityError`. Radians are not accepted, because converting them would not be exact. `M` and `MM` are not read as metres, because they may mean mega.
+- **Conflicts:** parameter relations are functional, so two different values for one entity show up in `kg.conflicts()`, e.g. two incidence ranges for one mode (FR-E3).
+- **Which value a filter uses:** `range_filter()` and `values_for()` use the entity's own value. Else they use the values of what it is `DERIVED_FROM` (a product takes its acquisition's incidence angle). Else they use the products derived from it (a scene takes its product's resolution).
+  - `overlaps`: the value shares a point with the bounds.
+  - `within`: the value lies inside them.
+- **LLM text:** a value written as `"29.1–46.0°"` is parsed when read, so it still filters correctly.
+
+Readers store these values where the metadata has them:
+
+- **STAC:** `sar:center_frequency`, `sar:bandwidth`, `view:incidence_angle`, `sar:resolution_*`, `sar:pixel_spacing_*` and `sar:looks_*`. Resolution, pixel spacing and looks go on the product; frequency, bandwidth and incidence on the acquisition.
+- **SAFE:** `radarFrequency`, `incidenceAngleMidSwath` and the range and azimuth pixel spacing from the annotations. A value is stated only when every annotation agrees. The sub-swaths of an IW or EW SLC differ, so those products get no single incidence angle or spacing.
+
 ## Commercial and new missions
 
 Capella, ICEYE and Umbra publish STAC Items with the `sar` and `sat` fields juSAR reads, so `ingest_stac()` reads them. They need no reader of their own. The tests use real Items from each company's open data catalog.
@@ -306,7 +346,7 @@ report.quarantined   # triples that break the ontology, each with its kind and r
 - **Juuri options:** other keyword arguments go to Juuri's `ingest()`, e.g. `max_chars`, `min_confidence`, `on_violation`, `link` and `embedder`.
 - **What the SAR rules add.** The rules are in `jusar/prompts/*.txt`.
   - They tell the model to name entities the way the STAC and SAFE readers do, so text facts join metadata facts. Examples: `sentinel-1a`, `C-band`, `IW`, `GRD`, `sentinel-1/track/33`.
-  - They tell it to leave out what the ontology cannot hold yet: numeric values, footprints, Ku/K/Ka bands, and times without seconds.
+  - They tell it how to write numbers with units (`"5.55 cm"`, `"29.1..46 deg"`), and to leave out what the ontology cannot hold yet: footprints, Ku/K/Ka bands, and times without seconds.
   - They say how papers (methods, `PROCESSED_WITH`), handbooks (missions and sensors) and event reports (`DETECTED`, `OBSERVES`) map to the ontology.
 - **How the rules reach the model.** Juuri's `ingest()` has no prompt parameter, so `ingest_text()` wraps your LLM. The wrapper inserts the SAR rules into Juuri's extraction prompt, before its `Text:` section. If Juuri's prompt changes shape, the wrapper raises `ExtractPromptError`, so an untuned prompt is never sent unnoticed. A backend with `complete_json()` keeps Juuri's constrained JSON output.
 - **Validation:** a triple with an undeclared relation or class, a wrong domain or range, or disjoint types is quarantined by Juuri, not stored. Review it with `kg.quarantined()`.
@@ -353,7 +393,7 @@ for_term("IN_BAND").stac                   # ('sar:frequency_band',)
 for_term("IN_BAND").ceos                   # ('1.6.4 Source Data Acquisition Parameters: Radar band',)
 stac_class("sar:frequency_band", "C")      # 'CBand'
 stac_class("sar:frequency_band", "Ku")     # raises MappingError: the ontology has no Ku band
-UNMAPPED_STAC["sar:center_frequency"]      # 'FR-C4 numeric parameters with units'
+UNMAPPED_STAC["sar:beam_ids"]              # 'no ontology term for beams yet'
 ```
 
 `sar:product_type` and `sar:instrument_mode` are deprecated in the STAC SAR extension. They map to the same terms as their replacements, `product:type` and `instrument:modes`.

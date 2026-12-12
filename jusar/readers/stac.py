@@ -64,6 +64,22 @@ def canonical_geometry(geometry: Any, where: str, error: type = StacError) -> st
     return values.canonical_geometry(geometry, where, error)
 
 
+# STAC numeric fields (FR-C4): field -> (parameter, unit the STAC extension defines, on "acquisition" or "product").
+# Resolution, pixel spacing and looks describe the processed product; frequency, bandwidth and incidence the take.
+NUMERIC_FIELDS: Dict[str, Tuple[str, str, str]] = {
+    "sar:center_frequency": ("CENTER_FREQUENCY", "GHz", "acquisition"),
+    "sar:bandwidth": ("BANDWIDTH", "GHz", "acquisition"),
+    "view:incidence_angle": ("INCIDENCE_ANGLE", "deg", "acquisition"),
+    "sar:resolution_range": ("RESOLUTION_RANGE", "m", "product"),
+    "sar:resolution_azimuth": ("RESOLUTION_AZIMUTH", "m", "product"),
+    "sar:pixel_spacing_range": ("PIXEL_SPACING_RANGE", "m", "product"),
+    "sar:pixel_spacing_azimuth": ("PIXEL_SPACING_AZIMUTH", "m", "product"),
+    "sar:looks_range": ("LOOKS_RANGE", "", "product"),
+    "sar:looks_azimuth": ("LOOKS_AZIMUTH", "", "product"),
+    "sar:looks_equivalent_number": ("LOOKS_EQUIVALENT_NUMBER", "", "product"),
+}
+
+
 def chunk_id(path: Optional[str], item_id: str) -> Optional[str]:
     """The provenance chunk_id of a fact from Item `item_id` read from `path`: "<path>#<item_id>"."""
     return None if path is None else f"{path}#{item_id}"
@@ -140,6 +156,10 @@ def parse_item(item: Any, path: Optional[str] = None) -> Scene:
         if platform is None:
             raise StacError(where, "sat:absolute_orbit needs a platform to name the orbit")
         scene.orbit(platform, abs_orbit)
+
+    for field, (parameter, unit, on) in NUMERIC_FIELDS.items():
+        if props.get(field) is not None:
+            scene.value(parameter, props[field], unit, field=field, on=on)
 
     if props.get("datetime") is None and (props.get("start_datetime") is None or props.get("end_datetime") is None):
         raise StacError(where, "Item needs datetime, or both start_datetime and end_datetime")

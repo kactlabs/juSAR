@@ -54,6 +54,17 @@ WGS84 = ("http://www.opengis.net/gml/srs/epsg.xml#4326", "EPSG:4326", "urn:ogc:d
 _NO_OFFSET = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?$")
 
 
+# Numeric values read from each product annotation (FR-C4): name -> (path, parameter, unit, on).
+ANNOTATION_VALUES: Dict[str, Tuple[str, str, str, str]] = {
+    "radarFrequency": ("generalAnnotation/productInformation/radarFrequency", "CENTER_FREQUENCY", "Hz", "acquisition"),
+    "incidenceAngleMidSwath": ("imageAnnotation/imageInformation/incidenceAngleMidSwath", "INCIDENCE_ANGLE", "deg",
+                               "acquisition"),
+    "rangePixelSpacing": ("imageAnnotation/imageInformation/rangePixelSpacing", "PIXEL_SPACING_RANGE", "m", "product"),
+    "azimuthPixelSpacing": ("imageAnnotation/imageInformation/azimuthPixelSpacing", "PIXEL_SPACING_AZIMUTH", "m",
+                            "product"),
+}
+
+
 class SafeError(ReaderError):
     """A SAFE product that cannot be ingested. `where` names the file or product."""
 
@@ -272,6 +283,7 @@ def parse_product(product: _Product, annotations: bool = True) -> Scene:
             raise SafeError(mwhere, "manifest lists no product annotation; pass annotations=False to read "
                                     "the manifest only")
         bands: Dict[str, str] = {}
+        numbers: Dict[str, Dict[str, float]] = {name: {} for name in ANNOTATION_VALUES}
         for href in hrefs:
             awhere = product.where(href)
             ann = _parse_xml(product.read(href), awhere)
@@ -294,10 +306,24 @@ def parse_product(product: _Product, annotations: bool = True) -> Scene:
                 bands[awhere] = band_for_frequency(float(freq) / 1e9)
             except ValueError as exc:
                 raise SafeError(awhere, f"radarFrequency {freq!r}: {exc}") from exc
+            for name, (path, _, _, _) in ANNOTATION_VALUES.items():
+                text = _text(ann, path, awhere, required=False)
+                if text is not None:
+                    try:
+                        numbers[name][awhere] = float(text)
+                    except ValueError as exc:
+                        raise SafeError(awhere, f"{path} {text!r} is not a number") from exc
         if len(set(bands.values())) != 1:
             raise SafeError(mwhere, f"annotations give different bands: {bands}")
         first_where, band = next(iter(bands.items()))
         scene.band(band, chunk=first_where)
+        # A value is stated only when every annotation gives the same one. The sub-swaths of an IW or EW SLC
+        # differ in spacing and incidence, so the product as a whole has no single value and none is recorded.
+        for name, (path, parameter, unit, on) in ANNOTATION_VALUES.items():
+            found = numbers[name]
+            if len(found) == len(hrefs) and len(set(found.values())) == 1:
+                where_first, number = next(iter(found.items()))
+                scene.value(parameter, number, unit, field=path, on=on, chunk=where_first)
     return scene.build()
 
 

@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `parse()`. `Reader.ingest()` gives it the shared error handling, dry run and replace. `SceneBuilder` makes
   the standard scene entities and facts and checks values against the ontology. Readers can be registered
   by name (`register`, `get`, `ingest`). The STAC and SAFE readers are now `StacReader` and `SafeReader`.
+- Numeric parameters with units and range filters (FR-C4): `Quantity`, `add_value()`, `value_of()`,
+  `values_for()`, `range_filter()` and `range_query()` in `jusar.quantities`. Ontology v2 adds the `Quantity`
+  classes (Angle, Length, Frequency, Duration, Decibel, Number) and 14 functional parameter relations. STAC
+  reads its numeric `sar:` fields and `view:incidence_angle`. SAFE reads frequency, incidence and pixel
+  spacing from its annotations. The extraction prompt says how to write values.
 - Acquisition start and stop as UTC datetimes, and time-window filters to the second (FR-C3):
   `times_of()`, `Span`, `time_filter()`, `time_query()` and `TimeIndex` in `jusar.times`. Windows take RFC
   3339 times, aware datetimes or dates; comparisons are exact to any fractional-second digit.
@@ -67,6 +72,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the steps in one atomic `migrate()`, and `stale_scenes()` lists the scenes to re-ingest.
 
 ### Changed
+- The STAC numeric `sar:` fields are mapped and no longer listed in `UNMAPPED_STAC`.
 - `HAS_GEOMETRY` takes any entity as subject (footprints and AOIs). Geometry text is canonical: coordinates
   are floats, heights are dropped, and a ring must enclose an area with 3 distinct positions.
 - Imaging modes are matched in any letter case and named by their class (`spotlight` and `SPOTLIGHT` are

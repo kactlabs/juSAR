@@ -14,6 +14,7 @@ raises the reader's error. Nothing is guessed.
 from typing import Any, Iterable, List, Optional, Type
 
 from ..ontology.mapping import MappingError, band_for_frequency, mode_class
+from ..quantities import QuantityError, checked
 from ..ontology.sar import BANDS, METADATA_PRODUCT_TYPES, ORBIT_STATES, POLARIZATIONS, band_class
 from .common import Fact, ReaderError, Scene
 from .values import canonical_geometry, instant_key, utc_instant
@@ -156,6 +157,25 @@ class SceneBuilder:
 
     def ends_at(self, value: Any, field: str = "end_datetime", chunk: Optional[str] = None) -> "SceneBuilder":
         return self._time("ENDS_AT", value, field, chunk)
+
+    def value(self, parameter: str, value: Any, unit: Optional[str] = None, field: Optional[str] = None,
+              on: str = "acquisition", chunk: Optional[str] = None) -> "SceneBuilder":
+        """A numeric parameter, e.g. value("incidence_angle", 38.9, "deg") or value("center_frequency", 5.405, "GHz").
+
+        Stored as a Quantity in the parameter's canonical unit (see jusar.quantities). Metadata values must be
+        numbers, not text. on: "acquisition" (default) or "product". field: names the value in errors.
+        """
+        if on not in ("acquisition", "product"):
+            self.fail(f"on must be 'acquisition' or 'product', got {on!r}")
+        label = field or parameter
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            self.fail(f"{label} must be a number, got {value!r}")
+        try:
+            relation, quantity = checked(parameter, value, unit)
+        except QuantityError as exc:
+            self.fail(f"{label}: {exc}")
+        subject = self.acquisition if on == "acquisition" else self.id
+        return self.fact(subject, relation, quantity.text, object_type=quantity.dimension, chunk=chunk)
 
     def footprint(self, geometry: Any, chunk: Optional[str] = None) -> "SceneBuilder":
         """COVERS <id>#footprint, which HAS_GEOMETRY the GeoJSON Polygon or MultiPolygon (WGS84)."""

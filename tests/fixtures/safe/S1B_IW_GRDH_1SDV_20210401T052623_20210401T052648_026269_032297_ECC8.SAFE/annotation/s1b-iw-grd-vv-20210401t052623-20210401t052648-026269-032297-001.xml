@@ -23,4 +23,13 @@
       <azimuthSteeringRate>1.590368784000000e+00</azimuthSteeringRate>
     </productInformation>
   </generalAnnotation>
+  <imageAnnotation>
+    <imageInformation>
+      <productFirstLineUtcTime>2021-04-01T05:26:23.794457</productFirstLineUtcTime>
+      <productLastLineUtcTime>2021-04-01T05:26:48.793373</productLastLineUtcTime>
+      <rangePixelSpacing>1.000000e+01</rangePixelSpacing>
+      <azimuthPixelSpacing>1.000000e+01</azimuthPixelSpacing>
+      <incidenceAngleMidSwath>3.892921583041158e+01</incidenceAngleMidSwath>
+    </imageInformation>
+  </imageAnnotation>
 </product>
