@@ -11,7 +11,7 @@ from .ontology import (SAR, MappingError, MigrationError, insar_pair_problems, i
 from .readers import (NisarError, ReaderError, SafeError, SafeIngest, StacError, StacIngest, ingest_nisar,
                       ingest_safe, ingest_stac, source_file)
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __all__ = ["SAR", "Area", "GeometryError", "add_aoi", "aoi", "footprint_of", "footprints", "geometry_of",
            "SpatialIndex", "contains", "geometry_for", "intersects", "spatial_filter", "spatial_query", "within",
            "Span", "TimeError", "TimeIndex", "time_filter", "time_query", "times_of",

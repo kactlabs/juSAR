@@ -4,13 +4,14 @@
 
 ```
 pip install juSAR
+pip install "juSAR[rdf]"     # also load OWL/Turtle ontologies and SHACL shapes
 ```
 
-Requires Python 3.9+ and `juuri>=0.5.0,<0.6`.
+Requires Python 3.9+ and `juuri>=0.5.0,<0.6`. The core install pulls in nothing else.
 
 ## Status
 
-v0.1.0 is early and the API may change. Implemented so far:
+v0.2.0 is early and the API may change. It ships SAR ontology release `v2`. Upgrading a 0.1.0 store is covered under [Ontology releases](#ontology-releases), and every change is listed in `CHANGELOG.md`. Implemented so far:
 
 | Part | What you get |
 |---|---|
@@ -33,7 +34,14 @@ v0.1.0 is early and the API may change. Implemented so far:
 | Text extraction | `ingest_text()` extracts facts from papers, mission handbooks and event reports with an LLM and SAR-tuned prompts, checked against the SAR ontology |
 | EO ontology import | `load_turtle()` and `load_shacl()` layer existing OWL/Turtle ontologies and SHACL shapes on top of `sar` |
 
-Not built yet: coverage and lineage queries, reasoner plugins, export. See `juSAR-library-requirements.md` for the plan.
+Not built yet:
+
+- the SAR query operations `coverage()`, `insar_pairs()`, `lineage()`, `impact()`, `revisit()` and event chains, with spatial, time and range ops inside `query()` and `ask()` (group D);
+- cited answers, grounding checks and the SAR benchmark (group E);
+- reasoner plugins (group F);
+- Turtle/GeoSPARQL and GeoJSON export (group G).
+
+See `juSAR-library-requirements.md` for the plan.
 
 ## Quick start
 
@@ -420,7 +428,7 @@ js.upgrade(kg)              # [] when the store is on the latest release
 js.stale_scenes(kg)         # {} until an upgrade; then {"scene1.json": ["sar-v2"]}
 ```
 
-A store made with juSAR 0.1.0 is on `sar-v1`. `js.upgrade(kg)` moves it to `v2`, which only adds terms. A store made with a plain `jr.Schema(...)` has no SAR version. Tell `upgrade()` which release it is on, e.g. `js.upgrade(kg, from_version="v2")`. After that, every earlier source shows as stale.
+A store made with juSAR 0.1.0, or with a plain `jr.Schema(...)`, has no SAR version, so `upgrade()` will not guess which release it is on. For a 0.1.0 store, run `js.upgrade(kg, from_version="v1")`. That moves it to `v2`, which only adds terms. After that, every earlier source shows as stale in `js.stale_scenes(kg)`.
 
 Each release in `jusar.ontology.RELEASES` carries its notes and its migrate step, `classes={old class: new class}`. Downgrades raise `MigrationError`.
 
