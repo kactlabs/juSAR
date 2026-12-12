@@ -17,15 +17,17 @@ v0.1.0 is early and the API may change. Implemented so far:
 | SAR ontology | `jusar.SAR`, a Juuri module named `sar` that requires `core` |
 | Classes | Mission, Platform, Sensor, ImagingMode, Acquisition, Product, ProductType, FrequencyBand, Polarization, Orbit, Track, Frame, Footprint, AreaOfInterest, GroundTarget, ProcessingStep, Algorithm, Organization, Publication |
 | Vocabularies | Bands (`XBand`, `CBand`, `SBand`, `LBand`, `PBand`), polarizations (HH, HV, VH, VV), modes (Stripmap, ScanSAR, Spotlight, IW, EW, SM, WV), product types (RAW, SLC, GRD, Interferogram, Coherence, Displacement), orbit states (Ascending, Descending, Geostationary, Crossing) |
-| Relations | `CARRIES`, `ACQUIRED_BY`, `IN_MODE`, `HAS_POLARIZATION`, `ON_TRACK`, `COVERS`, `DERIVED_FROM`, `PROCESSED_WITH`, `OBSERVES`, `DETECTED`, `PART_OF`, `OPERATED_BY`, `DESCRIBED_IN`, `IN_BAND`, `HAS_PRODUCT_TYPE`, `HAS_ORBIT_STATE`, `ACQUIRED_AT`, `STARTS_AT`, `ENDS_AT`, `HAS_GEOMETRY` |
+| Relations | `CARRIES`, `ACQUIRED_BY`, `IN_MODE`, `HAS_POLARIZATION`, `ON_TRACK`, `COVERS`, `DERIVED_FROM`, `PROCESSED_WITH`, `OBSERVES`, `DETECTED`, `PART_OF`, `OPERATED_BY`, `DESCRIBED_IN`, `IN_BAND`, `HAS_PRODUCT_TYPE`, `HAS_ORBIT_STATE`, `ACQUIRED_AT`, `STARTS_AT`, `ENDS_AT`, `HAS_GEOMETRY`, `ON_ORBIT` |
 | Rules | `PART_OF` and `DERIVED_FROM` are transitive. `ACQUIRED_BY` and `IN_MODE` are functional, and `IN_MODE` allows at most one per acquisition |
 | InSAR check | `is_insar_pair()` and `insar_pair_problems()` check that two acquisitions share track and mode |
 | Standards mapping | Ontology terms mapped to STAC `sar:` / `sat:` / `product:` / `instrument:` fields and CEOS CARD4L NRB v5.5 items |
 | Ontology releases | `sar_schema()` versions the store by ontology release, `upgrade()` runs each release's migrate step, and `stale_scenes()` lists the scenes to re-ingest |
 | STAC ingest | `ingest_stac()` reads STAC Items (dict, file or folder) into the graph with no LLM call |
+| SAFE ingest | `ingest_safe()` reads Sentinel-1 SAFE products (folder, manifest or zip) from `manifest.safe` and the annotation XML, with no LLM call |
+| Text extraction | `ingest_text()` extracts facts from papers, mission handbooks and event reports with an LLM and SAR-tuned prompts, checked against the SAR ontology |
 | EO ontology import | `load_turtle()` and `load_shacl()` layer existing OWL/Turtle ontologies and SHACL shapes on top of `sar` |
 
-Not built yet: Sentinel-1 SAFE ingest, spatial filters and numeric facts, coverage and lineage queries, reasoner plugins, export. See `juSAR-library-requirements.md` for the plan.
+Not built yet: spatial filters and numeric facts, coverage and lineage queries, reasoner plugins, export. See `juSAR-library-requirements.md` for the plan.
 
 ## Quick start
 
@@ -56,13 +58,15 @@ report = js.ingest_stac(kg, "catalog/")
 report.items      # IDs of the Items ingested
 ```
 
-Each Item becomes three entities:
+Each Item becomes three entities, plus its platform:
 
 | Entity | Class | Facts |
 |---|---|---|
 | `<id>` | Product | `HAS_PRODUCT_TYPE`, `DERIVED_FROM <id>#acquisition` |
-| `<id>#acquisition` | Acquisition | `IN_MODE`, `IN_BAND`, `HAS_POLARIZATION`, `HAS_ORBIT_STATE`, `ON_TRACK`, `ACQUIRED_BY`, `ACQUIRED_AT`, `STARTS_AT`, `ENDS_AT`, `COVERS` |
+| `<id>#acquisition` | Acquisition | `IN_MODE`, `IN_BAND`, `HAS_POLARIZATION`, `HAS_ORBIT_STATE`, `ON_TRACK`, `ON_ORBIT`, `ACQUIRED_BY`, `ACQUIRED_AT`, `STARTS_AT`, `ENDS_AT`, `COVERS` |
 | `<id>#footprint` | Footprint | `HAS_GEOMETRY` |
+
+The platform also gets `PART_OF <constellation>`, typed Mission. Absolute orbits are named `<platform>/orbit/<sat:absolute_orbit>`.
 
 How values are stored:
 
@@ -72,11 +76,92 @@ How values are stored:
 - Tracks are named `<constellation or platform>/track/<sat:relative_orbit>`, e.g. `sentinel-1/track/33`. Sentinel-1A and 1B scenes on one relative orbit therefore share a track.
 - `instrument:modes` and `product:type` are read alongside the deprecated `sar:instrument_mode` and `sar:product_type`. If they disagree, the Item is rejected.
 
-Provenance on every fact: source is the Item ID, `chunk_id` is the file it came from (`None` for a dict), and confidence is 1.0. Re-ingesting an Item replaces only that Item's facts.
+Re-ingesting an Item replaces only that Item's facts; see [Re-ingest](#re-ingest). Provenance is described under [Provenance](#provenance).
 
 An unknown value, such as band `Ku` or product type `RTC`, raises `StacError` with the file and Item ID, and nothing is added. Pass `on_error="skip"` to ingest the valid Items and list the rest in `report.skipped`.
 
-First ingest runs at about 16,000 Items per second. Re-ingesting an Item that is already in the store is much slower, because Juuri's `remove_source()` rebuilds the store each time.
+First ingest runs at about 5,600 Items per second. Re-ingesting Items already in the store is much slower; see [Re-ingest](#re-ingest).
+
+## SAFE ingest
+
+`ingest_safe()` reads Sentinel-1 SAFE products. It accepts a `.SAFE` folder, its `manifest.safe`, a zip holding one `.SAFE` folder, a folder of these, or a list. No LLM is called.
+
+```python
+report = js.ingest_safe(kg, "S1A_IW_GRDH_1SDV_..._9F3C.SAFE")
+report.products   # product IDs: the .SAFE folder names without ".SAFE"
+```
+
+| Value | Read from |
+|---|---|
+| Mission and platform | `safe:platform` familyName and number, e.g. `sentinel-1` and `sentinel-1b` |
+| Mode | `s1sarl1:mode` |
+| Polarizations | `s1sarl1:transmitterReceiverPolarisation` |
+| Product type | `s1sarl1:productType` |
+| Orbit, track, pass | `safe:orbitNumber`, `safe:relativeOrbitNumber`, `s1:pass` |
+| Start and stop time | `safe:acquisitionPeriod` |
+| Footprint | `safe:footPrint` `gml:coordinates` (lat,lon pairs), stored as GeoJSON |
+| Band | `radarFrequency` in each product annotation, e.g. 5.405 GHz is C-band |
+
+A product produces the same entities and facts as a STAC Item of that product, apart from `ACQUIRED_AT`, which SAFE does not have. Both use the product ID as their source, so re-ingesting a scene from either reader replaces its earlier facts.
+
+- **Annotation checks:** every product annotation the manifest lists is read. Its `adsHeader` mission, product type, mode, polarisation and pass must agree with the manifest, or the product is rejected.
+- **Manifest only:** if you only have `manifest.safe`, pass `annotations=False`. You get no band fact.
+- **Times:** SAFE times have no offset. The Sentinel-1 product specification defines them as UTC, so juSAR reads them as UTC.
+- **Errors:** as with STAC, an invalid product raises `SafeError` before anything is added, unless you pass `on_error="skip"`.
+- **Scope:** only Sentinel-1 is supported. Other SAFE families raise `SafeError`.
+
+## Re-ingest
+
+Both readers use the Item or product ID as the Juuri source. Re-ingesting a scene, from either reader, removes that scene's earlier facts with Juuri's `remove_source()` and then adds the new ones. Pass `replace=False` to keep both versions.
+
+- **Only that scene changes.** Facts from other scenes, other sources (such as an LLM-extracted report) or no source stay. A fact that another source also states loses only this scene's evidence.
+- **Old entities go.** An entity that only the old version of the scene used, such as a mode that changed, is removed with its type.
+- **Checked before anything changes.** Every new fact is first checked against the store as it will be after the removal, including entity types. Examples of failures are a name used as a platform in one scene and as a mission in another, or an invalid Item. In those cases the store is left unchanged and `StacError` / `SafeError` is raised, or the scene is skipped with `on_error="skip"`.
+- **Not a conflict check.** Functional rules such as one mode per acquisition are not enforced on add. If another source still states the old mode, both modes remain, and `kg.conflicts()` reports them.
+
+Speed: Juuri's `remove_source()` rebuilds the whole store once per re-ingested scene. Its rebuild also compares a triple's provenance records pairwise. Facts every scene states, such as `sentinel-1a PART_OF sentinel-1`, therefore make each re-ingest slower as the store grows: about 0.26 s per scene on a 2,000-scene store. First ingest is not affected. Both costs need fixes in Juuri.
+
+## Text extraction
+
+`ingest_text()` extracts facts from SAR text with an LLM. It runs Juuri's `ingest()` on the store, so the prompt lists the SAR ontology and every triple is checked against it.
+
+```python
+llm = js.OllamaLLM("qwen2.5:7b-instruct")
+report = js.ingest_text(kg, {"s1_handbook.txt": text}, llm, kind="handbook")
+report.stored        # triples stored
+report.quarantined   # triples that break the ontology, each with its kind and reason
+```
+
+- **Input:** pass `{name: text}`, a text file path, or a list of paths.
+- **Kinds:** `kind` is `"paper"`, `"handbook"` or `"report"`, and adds rules for that kind of document. Leave it out for the common SAR rules only.
+- **Juuri options:** other keyword arguments go to Juuri's `ingest()`, e.g. `max_chars`, `min_confidence`, `on_violation`, `link` and `embedder`.
+- **What the SAR rules add.** The rules are in `jusar/prompts/*.txt`.
+  - They tell the model to name entities the way the STAC and SAFE readers do, so text facts join metadata facts. Examples: `sentinel-1a`, `C-band`, `IW`, `GRD`, `sentinel-1/track/33`.
+  - They tell it to leave out what the ontology cannot hold yet: numeric values, footprints, Ku/K/Ka bands, and times without seconds.
+  - They say how papers (methods, `PROCESSED_WITH`), handbooks (missions and sensors) and event reports (`DETECTED`, `OBSERVES`) map to the ontology.
+- **How the rules reach the model.** Juuri's `ingest()` has no prompt parameter, so `ingest_text()` wraps your LLM. The wrapper inserts the SAR rules into Juuri's extraction prompt, before its `Text:` section. If Juuri's prompt changes shape, the wrapper raises `ExtractPromptError`, so an untuned prompt is never sent unnoticed. A backend with `complete_json()` keeps Juuri's constrained JSON output.
+- **Validation:** a triple with an undeclared relation or class, a wrong domain or range, or disjoint types is quarantined by Juuri, not stored. Review it with `kg.quarantined()`.
+- **Provenance:** Juuri's own. Source is the document name, `chunk_id` is `<name>#<chunk>`, and confidence is the LLM's. Re-ingesting a document replaces only its facts.
+
+## Provenance
+
+Every fact a reader adds carries a Juuri provenance record:
+
+| Field | STAC | SAFE |
+|---|---|---|
+| `source` | the Item ID | the product ID |
+| `chunk_id` | `<file>#<Item ID>`, or `None` for a dict | the file the fact was read from: `manifest.safe` or an annotation file. In a zip it is `<zip>!/<path>` |
+| `confidence` | 1.0 | 1.0 |
+
+The STAC `chunk_id` includes the Item ID because one ItemCollection file can hold many Items, and Juuri cites a fact by its `chunk_id`. `js.source_file(record)` returns the file path for either reader.
+
+```python
+(record,) = kg.provenance("S1A_..._9F3C#acquisition", "IN_MODE", "IW")
+record.source             # 'S1A_..._9F3C'
+js.source_file(record)    # 'catalog/sentinel-1-grd/S1A_..._9F3C.json'
+```
+
+When several scenes state the same fact, such as `sentinel-1a PART_OF sentinel-1`, the fact keeps one record per scene. Provenance survives `kg.save()` and `TripleStore.load()`.
 
 ## Extending the ontology
 

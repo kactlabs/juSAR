@@ -90,6 +90,8 @@ def _v2(b: SchemaBuilder) -> None:
     b.relation("STARTS_AT", "Acquisition", "Instant", functional=True)
     b.relation("ENDS_AT", "Acquisition", "Instant", functional=True)
     b.relation("HAS_GEOMETRY", "Footprint", "Geometry", functional=True)
+    # Absolute orbit of an acquisition (sat:absolute_orbit, SAFE orbitNumber), for FR-B2.
+    b.relation("ON_ORBIT", "Acquisition", "Orbit", functional=True)
 
 
 _STEPS = {"v1": _v1, "v2": _v2}

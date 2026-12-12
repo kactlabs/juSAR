@@ -47,8 +47,9 @@ class Release:
 RELEASES: Sequence[Release] = (
     Release("v1", SAR_V1, notes="First release: SAR classes, vocabularies, relations and rules (FR-A1 to FR-A4)."),
     Release("v2", SAR, notes="Adds OrbitState (Ascending, Descending, Geostationary, Crossing), Instant and "
-                             "Geometry, and HAS_ORBIT_STATE, ACQUIRED_AT, STARTS_AT, ENDS_AT and HAS_GEOMETRY, "
-                             "for STAC ingest (FR-B1). Additive: v1 stores upgrade with no retyping."),
+                             "Geometry, and HAS_ORBIT_STATE, ACQUIRED_AT, STARTS_AT, ENDS_AT, HAS_GEOMETRY and "
+                             "ON_ORBIT, for STAC and SAFE ingest (FR-B1, FR-B2). Additive: v1 stores upgrade "
+                             "with no retyping."),
 )
 
 

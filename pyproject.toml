@@ -12,16 +12,16 @@ dependencies = [
     "juuri>=0.5.0,<0.6",
 ]
 license = {text = "MIT"}
-
-[project.optional-dependencies]
-rdf = ["juuri[rdf]>=0.5.0,<0.6"]
 authors = [
     {name = "kactlabs"}
 ]
+
+[project.optional-dependencies]
+rdf = ["juuri[rdf]>=0.5.0,<0.6"]
 
 [project.urls]
 Homepage = "https://github.com/kactlabs/juSAR"
 [tool.setuptools.packages.find]
 include = ["jusar*"]
 [tool.setuptools.package-data]
-jusar = ["py.typed"]
+jusar = ["py.typed", "prompts/*.txt"]

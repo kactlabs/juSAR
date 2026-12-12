@@ -60,6 +60,7 @@ TABLE: Tuple[TermMapping, ...] = (
     TermMapping("Instant", "class", ("datetime", "start_datetime", "end_datetime"),
                 ("1.5 Data Collection Time", "1.6.3 Source Data Acquisition Time")),
     TermMapping("Geometry", "class", ("geometry",), ()),
+    TermMapping("Mission", "class", ("constellation",), ()),
     TermMapping("Platform", "class", ("platform", "sat:platform_international_designator"),
                 ("1.6.2 Instrument: Satellite name",)),
     TermMapping("Sensor", "class", ("instruments",), ("1.6.2 Instrument: Instrument name",)),
@@ -88,6 +89,8 @@ TABLE: Tuple[TermMapping, ...] = (
                 ("1.6.4 Source Data Acquisition Parameters: Polarization(s)",)),
     TermMapping("HAS_PRODUCT_TYPE", "relation", ("product:type", "sar:product_type"), ("1.3 Product type",)),
     TermMapping("ON_TRACK", "relation", ("sat:relative_orbit",), ()),
+    TermMapping("ON_ORBIT", "relation", ("sat:absolute_orbit",), ("1.6.5 Source Data Orbit Information",)),
+    TermMapping("PART_OF", "relation", ("constellation",), ()),
     TermMapping("COVERS", "relation", ("geometry",), ()),
     TermMapping("HAS_GEOMETRY", "relation", ("geometry",), ()),
     TermMapping("HAS_ORBIT_STATE", "relation", ("sat:orbit_state",),
@@ -136,6 +139,21 @@ STAC_VALUES: Mapping[str, Mapping[str, str]] = {
     "sar:product_type": _PRODUCT_VALUES,
     "sat:orbit_state": {s.lower(): s for s in ORBIT_STATES},
 }
+
+
+# Frequency ranges in GHz, [low, high), from the STAC SAR extension's common band names table.
+# Only the bands the ontology has are listed; Ku, K and Ka are not.
+BAND_RANGES_GHZ: Tuple[Tuple[str, float, float], ...] = (
+    ("P", 0.25, 1.0), ("L", 1.0, 2.0), ("S", 2.0, 4.0), ("C", 4.0, 8.0), ("X", 8.0, 12.5),
+)
+
+
+def band_for_frequency(ghz: float) -> str:
+    """The band letter for a centre frequency in GHz, e.g. 5.405 -> "C". Raises MappingError outside P to X."""
+    for band, low, high in BAND_RANGES_GHZ:
+        if low <= ghz < high:
+            return band
+    raise MappingError(f"frequency {ghz} GHz is outside the ontology's bands (P to X, 0.25 to 12.5 GHz)")
 
 
 def stac_class(field: str, value: str) -> str:

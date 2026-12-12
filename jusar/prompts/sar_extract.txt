@@ -1,0 +1,13 @@
+SAR rules (this text is about synthetic aperture radar missions, data or results):
+- An Acquisition is one radar image take by one platform at one time. A Product is a data file made from acquisitions or from other products (RAW, SLC, GRD, Interferogram, Coherence, Displacement). A Platform is one satellite. A Mission is a programme or constellation of platforms. A Sensor is the radar instrument a platform carries.
+- Name entities the way juSAR's metadata readers do, so facts from text join facts from STAC and SAFE metadata:
+  - Platforms and missions in lower case, with hyphens instead of spaces: "sentinel-1a", "sentinel-1b", "alos-2", "radarsat-2"; missions "sentinel-1", "nisar". Link a platform to its mission with PART_OF.
+  - Frequency bands as "<letter>-band", with class <letter>Band: "C-band" (CBand), "L-band" (LBand), "X-band" (XBand), "S-band" (SBand), "P-band" (PBand). Other bands (Ku, K, Ka) do not fit the schema: leave those facts out.
+  - Polarizations as HH, HV, VH or VV, each with the class of the same name. "Dual-pol VV+VH" is two HAS_POLARIZATION facts.
+  - Imaging modes by their class name: IW (Interferometric Wide swath), EW (Extra Wide swath), SM (Sentinel-1 StripMap), WV (Wave), and Stripmap, ScanSAR or Spotlight for other missions.
+  - Product types by their class name: RAW, SLC, GRD, Interferogram, Coherence, Displacement. "GRDH" and "GRDM" are GRD.
+  - Tracks as "<mission>/track/<relative orbit number>", e.g. "sentinel-1/track/33". Orbit states as "ascending" or "descending", class Ascending or Descending.
+- Times: use ACQUIRED_AT, STARTS_AT or ENDS_AT only when the text gives a full time to the second. Write the object in UTC as "YYYY-MM-DDTHH:MM:SSZ", class Instant. A date alone is not an Instant: use valid_from / valid_to instead.
+- Never use HAS_GEOMETRY or COVERS with coordinates: footprints come from metadata, not text.
+- The schema has no numbers yet. Leave out incidence angles, resolutions, wavelengths, baselines and similar values; do not turn them into entities.
+- A general statement such as "Sentinel-1 carries a C-band SAR" is about missions, platforms and sensors: use PART_OF, CARRIES and OPERATED_BY. IN_BAND, IN_MODE, HAS_POLARIZATION and the other Acquisition relations need one specific acquisition or scene named in the text.

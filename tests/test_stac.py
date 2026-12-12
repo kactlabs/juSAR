@@ -42,6 +42,9 @@ def test_dict_item_reads_every_fr_b1_field():
     assert objects(kg, acq, "STARTS_AT") == ["2026-03-01T23:12:33.12Z"]
     assert objects(kg, acq, "ENDS_AT") == ["2026-03-01T23:12:58.12Z"]
     assert objects(kg, acq, "ACQUIRED_BY") == ["sentinel-1a"]
+    assert objects(kg, acq, "ON_ORBIT") == ["sentinel-1a/orbit/63012"]
+    assert objects(kg, "sentinel-1a", "PART_OF") == ["sentinel-1"]
+    assert kg.is_member("sentinel-1", "Mission")
     assert objects(kg, ID1, "DERIVED_FROM") == [acq]
     assert objects(kg, acq, "COVERS") == [f"{ID1}#footprint"]
     geom = json.loads(objects(kg, f"{ID1}#footprint", "HAS_GEOMETRY")[0])
@@ -65,7 +68,7 @@ def test_provenance():
     acq = f"{ID1}#acquisition"
     (prov,) = kg.provenance(acq, "IN_MODE", "IW")
     assert prov.source == ID1
-    assert prov.chunk_id == str(COL / f"{ID1}.json")
+    assert prov.chunk_id == f"{COL / f'{ID1}.json'}#{ID1}"
     assert prov.confidence == 1.0
     assert prov.schema_version == "sar-" + js.ontology.VERSION
 
@@ -143,7 +146,8 @@ def test_without_replace_facts_accumulate():
 def test_optional_fields_may_be_missing():
     item = item1()
     for f in ("sar:instrument_mode", "sar:frequency_band", "sar:polarizations", "sar:product_type",
-              "sat:orbit_state", "sat:relative_orbit", "platform", "start_datetime", "end_datetime"):
+              "sat:orbit_state", "sat:relative_orbit", "sat:absolute_orbit", "platform", "constellation",
+              "start_datetime", "end_datetime"):
         del item["properties"][f]
     item["geometry"] = None
     kg = store()

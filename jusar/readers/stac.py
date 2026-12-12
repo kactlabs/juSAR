@@ -2,17 +2,21 @@
 
 Reads, per Item: sar:instrument_mode (and its replacement instrument:modes),
 sar:frequency_band, sar:polarizations, sar:product_type (and product:type),
-sat:orbit_state, sat:relative_orbit, datetime (and start_datetime /
-end_datetime), geometry, and the platform / constellation common fields.
+sat:orbit_state, sat:relative_orbit, sat:absolute_orbit, datetime (and
+start_datetime / end_datetime), geometry, and the platform / constellation
+common fields.
 
 Each Item becomes:
   <id>               Product      HAS_PRODUCT_TYPE, DERIVED_FROM <id>#acquisition
-  <id>#acquisition   Acquisition  IN_MODE, IN_BAND, HAS_POLARIZATION, HAS_ORBIT_STATE,
-                                  ON_TRACK, ACQUIRED_BY, ACQUIRED_AT, STARTS_AT, ENDS_AT, COVERS
+  <id>#acquisition   Acquisition  IN_MODE, IN_BAND, HAS_POLARIZATION, HAS_ORBIT_STATE, ON_TRACK,
+                                  ON_ORBIT, ACQUIRED_BY, ACQUIRED_AT, STARTS_AT, ENDS_AT, COVERS
   <id>#footprint     Footprint    HAS_GEOMETRY <canonical GeoJSON>
+  <platform>         Platform     PART_OF <constellation> (a Mission)
 
-Provenance on every fact: source = the Item ID, chunk_id = the file the Item
-was read from (None for a dict), confidence 1.0.
+Provenance on every fact (FR-B3): source = the Item ID, chunk_id =
+"<file>#<Item ID>" (None for a dict), confidence 1.0. The Item ID is in the
+chunk_id because one ItemCollection file holds many Items, and Juuri cites a
+fact by its chunk_id.
 """
 
 import json
@@ -26,20 +30,14 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 from juuri import TripleStore
 
 from ..ontology.mapping import MappingError, stac_class
+from .common import ReaderError, add_scenes, check_on_error, check_schema, plan
 
 PathLike = Union[str, Path]
 Fact = Tuple[str, str, str, Optional[str], Optional[str]]  # subject, predicate, object, subject_type, object_type
 
-CONFIDENCE = 1.0
-ON_ERROR = ("raise", "skip")
 
-
-class StacError(ValueError):
+class StacError(ReaderError):
     """A STAC Item that cannot be ingested. `where` names the file or Item."""
-
-    def __init__(self, where: str, reason: str) -> None:
-        self.where, self.reason = where, reason
-        super().__init__(f"{where}: {reason}")
 
 
 @dataclass(frozen=True)
@@ -69,69 +67,75 @@ _RFC3339 = re.compile(
     r"^(\d{4})-(\d{2})-(\d{2})[Tt ](\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?([Zz]|[+-]\d{2}:\d{2})$")
 
 
-def utc_instant(value: Any, where: str, field: str) -> str:
+def utc_instant(value: Any, where: str, field: str, error: type = StacError) -> str:
     """An RFC 3339 time as UTC, e.g. "2026-03-01T06:12:33.5+01:00" -> "2026-03-01T05:12:33.5Z".
 
     A time without an offset is rejected: STAC times are RFC 3339, and a local time cannot be placed in UTC.
     """
-    base, digits = _instant(value, where, field)
+    base, digits = _instant(value, where, field, error)
     return base.strftime("%Y-%m-%dT%H:%M:%S") + (f".{digits}" if digits else "") + "Z"
 
 
-def _instant(value: Any, where: str, field: str) -> Tuple[datetime, str]:
+def instant_key(value: Any, where: str, field: str, error: type = StacError) -> Tuple[datetime, Decimal]:
+    """A sort key for an RFC 3339 time, exact to any number of fractional-second digits."""
+    base, digits = _instant(value, where, field, error)
+    return base, Decimal("0." + (digits or "0"))
+
+
+def _instant(value: Any, where: str, field: str, error: type = StacError) -> Tuple[datetime, str]:
     """(UTC time to the second, fractional-second digits without trailing zeros)."""
     if not isinstance(value, str):
-        raise StacError(where, f"{field} must be an RFC 3339 string, got {value!r}")
+        raise error(where, f"{field} must be an RFC 3339 string, got {value!r}")
     m = _RFC3339.match(value)
     if m is None:
-        raise StacError(where, f"{field} is not an RFC 3339 time with an offset: {value!r}")
+        raise error(where, f"{field} is not an RFC 3339 time with an offset: {value!r}")
     year, month, day, hour, minute, second, fraction, offset = m.groups()
     try:
         base = datetime(int(year), int(month), int(day), int(hour), int(minute), int(second), tzinfo=timezone.utc)
     except ValueError as exc:
-        raise StacError(where, f"{field} is not a valid time: {value!r} ({exc})") from exc
+        raise error(where, f"{field} is not a valid time: {value!r} ({exc})") from exc
     if offset not in ("Z", "z"):
         sign = 1 if offset[0] == "+" else -1
         base -= sign * timedelta(hours=int(offset[1:3]), minutes=int(offset[4:6]))
     return base, (fraction or "").rstrip("0")
 
 
-def _position(p: Any, where: str) -> List[float]:
+def _position(p: Any, where: str, error: type) -> List[float]:
     if not isinstance(p, list) or len(p) not in (2, 3) or \
             not all(isinstance(c, (int, float)) and not isinstance(c, bool) for c in p):
-        raise StacError(where, f"geometry position must be [lon, lat] or [lon, lat, height], got {p!r}")
+        raise error(where, f"geometry position must be [lon, lat] or [lon, lat, height], got {p!r}")
     lon, lat = p[0], p[1]
     if not (-180 <= lon <= 180 and -90 <= lat <= 90):
-        raise StacError(where, f"geometry position {p!r} is outside WGS84 lon/lat ranges")
+        raise error(where, f"geometry position {p!r} is outside WGS84 lon/lat ranges")
     return p
 
 
-def _polygon(rings: Any, where: str) -> None:
+def _polygon(rings: Any, where: str, error: type) -> None:
     if not isinstance(rings, list) or not rings:
-        raise StacError(where, "a Polygon needs at least one linear ring")
+        raise error(where, "a Polygon needs at least one linear ring")
     for ring in rings:
         if not isinstance(ring, list) or len(ring) < 4:
-            raise StacError(where, "a linear ring needs at least 4 positions")
+            raise error(where, "a linear ring needs at least 4 positions")
         for p in ring:
-            _position(p, where)
+            _position(p, where, error)
         if ring[0] != ring[-1]:
-            raise StacError(where, "a linear ring must end at its first position")
+            raise error(where, "a linear ring must end at its first position")
 
 
-def canonical_geometry(geometry: Any, where: str) -> str:
+def canonical_geometry(geometry: Any, where: str, error: type = StacError) -> str:
     """A Polygon or MultiPolygon GeoJSON geometry as canonical, compact JSON text."""
     if not isinstance(geometry, dict):
-        raise StacError(where, f"geometry must be a GeoJSON object, got {geometry!r}")
+        raise error(where, f"geometry must be a GeoJSON object, got {geometry!r}")
     kind, coords = geometry.get("type"), geometry.get("coordinates")
     if kind == "Polygon":
-        _polygon(coords, where)
+        _polygon(coords, where, error)
     elif kind == "MultiPolygon":
         if not isinstance(coords, list) or not coords:
-            raise StacError(where, "a MultiPolygon needs at least one polygon")
+            raise error(where, "a MultiPolygon needs at least one polygon")
         for poly in coords:
-            _polygon(poly, where)
+            _polygon(poly, where, error)
     else:
-        raise StacError(where, f"geometry type {kind!r} is not supported: footprints must be Polygon or MultiPolygon")
+        raise error(where, f"geometry type {kind!r} is not supported: footprints must be Polygon or MultiPolygon")
     return json.dumps({"type": kind, "coordinates": coords}, separators=(",", ":"), sort_keys=True)
 
 
@@ -184,6 +188,13 @@ def parse_item(item: Any, chunk_id: Optional[str] = None) -> _Parsed:
         if not isinstance(platform, str) or not platform:
             raise StacError(where, f"platform must be a non-empty string, got {platform!r}")
         facts.append((acq, "ACQUIRED_BY", platform, None, "Platform"))
+    constellation = props.get("constellation")
+    if constellation is not None:
+        if not isinstance(constellation, str) or not constellation:
+            raise StacError(where, f"constellation must be a non-empty string, got {constellation!r}")
+        # A single-satellite mission may give the same name for both; that is one entity, a Platform.
+        if platform is not None and constellation != platform:
+            facts.append((platform, "PART_OF", constellation, None, "Mission"))
 
     mode = _one_value(props, ("instrument:modes", "sar:instrument_mode"), where, as_list=("instrument:modes",))
     if mode is not None:
@@ -218,10 +229,18 @@ def parse_item(item: Any, chunk_id: Optional[str] = None) -> _Parsed:
     if rel_orbit is not None:
         if not isinstance(rel_orbit, int) or isinstance(rel_orbit, bool) or rel_orbit < 0:
             raise StacError(where, f"sat:relative_orbit must be a whole number >= 0, got {rel_orbit!r}")
-        owner = props.get("constellation") or platform
+        owner = constellation or platform
         if not isinstance(owner, str) or not owner:
             raise StacError(where, "sat:relative_orbit needs a constellation or platform to name the track")
         facts.append((acq, "ON_TRACK", f"{owner}/track/{rel_orbit}", None, "Track"))
+
+    abs_orbit = props.get("sat:absolute_orbit")
+    if abs_orbit is not None:
+        if not isinstance(abs_orbit, int) or isinstance(abs_orbit, bool) or abs_orbit < 0:
+            raise StacError(where, f"sat:absolute_orbit must be a whole number >= 0, got {abs_orbit!r}")
+        if platform is None:
+            raise StacError(where, "sat:absolute_orbit needs a platform to name the orbit")
+        facts.append((acq, "ON_ORBIT", f"{platform}/orbit/{abs_orbit}", None, "Orbit"))
 
     times = {f: props.get(f) for f in ("datetime", "start_datetime", "end_datetime")}
     if times["datetime"] is None and (times["start_datetime"] is None or times["end_datetime"] is None):
@@ -230,9 +249,8 @@ def parse_item(item: Any, chunk_id: Optional[str] = None) -> _Parsed:
         if times[f] is not None:
             facts.append((acq, rel, utc_instant(times[f], where, f), None, "Instant"))
     if times["start_datetime"] is not None and times["end_datetime"] is not None:
-        start, s_frac = _instant(times["start_datetime"], where, "start_datetime")
-        end, e_frac = _instant(times["end_datetime"], where, "end_datetime")
-        if (start, Decimal("0." + (s_frac or "0"))) > (end, Decimal("0." + (e_frac or "0"))):
+        if instant_key(times["start_datetime"], where, "start_datetime") > \
+                instant_key(times["end_datetime"], where, "end_datetime"):
             raise StacError(where, "start_datetime is after end_datetime")
 
     if "geometry" not in item:
@@ -289,12 +307,9 @@ def _collect(items: Any, ignored: List[str]) -> List[Tuple[Any, Optional[str]]]:
     raise TypeError(f"items must be a dict, a path, or a list of them, got {type(items).__name__}")
 
 
-def _check_schema(kg: TripleStore, parsed: Sequence[_Parsed]) -> None:
-    if kg.schema is None or "sar" not in kg.schema.modules:
-        raise StacError("<store>", "the store has no SAR schema; create it with jusar.sar_schema()")
-    missing = sorted({p for item in parsed for _, p, _, _, _ in item.facts} - set(kg.schema.relations))
-    if missing:
-        raise StacError("<store>", f"the store's SAR ontology lacks {missing}; run jusar.upgrade(kg) first")
+def chunk_id(path: Optional[str], item_id: str) -> Optional[str]:
+    """The provenance chunk_id of a fact from Item `item_id` read from `path`: "<path>#<item_id>"."""
+    return None if path is None else f"{path}#{item_id}"
 
 
 def ingest_stac(kg: TripleStore, items: Any, replace: bool = True, on_error: str = "raise",
@@ -310,8 +325,7 @@ def ingest_stac(kg: TripleStore, items: Any, replace: bool = True, on_error: str
         invalid; "skip" leaves invalid Items out and lists them in `skipped`.
     timestamp: the provenance timestamp for every fact (default: now, UTC).
     """
-    if on_error not in ON_ERROR:
-        raise ValueError(f"on_error must be one of {list(ON_ERROR)}")
+    check_on_error(on_error)
     ignored: List[str] = []
     skipped: List[Tuple[str, str]] = []
     parsed: List[_Parsed] = []
@@ -329,16 +343,9 @@ def ingest_stac(kg: TripleStore, items: Any, replace: bool = True, on_error: str
             continue
         seen[one.item_id] = path or "<dict>"
         parsed.append(one)
-    _check_schema(kg, parsed)
-
-    facts = 0
-    # Juuri's remove_source() rebuilds the store, so call it only for Items already ingested.
-    existing = set(kg.sources()) if replace else set()
-    for one in parsed:
-        if one.item_id in existing:
-            kg.remove_source(one.item_id)
-        for s, p, o, st, ot in one.facts:
-            kg.add(s, p, o, subject_type=st, object_type=ot, source=one.item_id, chunk_id=one.chunk_id,
-                   confidence=CONFIDENCE, timestamp=timestamp)
-            facts += 1
-    return StacIngest(tuple(o.item_id for o in parsed), facts, tuple(skipped), tuple(ignored))
+    scenes = [(one.item_id, [f + (chunk_id(one.chunk_id, one.item_id),) for f in one.facts]) for one in parsed]
+    check_schema(kg, scenes, StacError)
+    scenes, rejected = plan(kg, scenes, replace, on_error, StacError)
+    skipped.extend(rejected)
+    facts = add_scenes(kg, scenes, replace, timestamp)
+    return StacIngest(tuple(source for source, _ in scenes), facts, tuple(skipped), tuple(ignored))

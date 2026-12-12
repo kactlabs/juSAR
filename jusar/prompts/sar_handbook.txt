@@ -1,0 +1,1 @@
+- This text is a mission handbook or user guide. It mostly describes missions, platforms, sensors, modes and product types in general. Extract those links (PART_OF, CARRIES, OPERATED_BY, DESCRIBED_IN). Do not invent acquisitions or products from general descriptions.

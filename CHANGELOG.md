@@ -8,15 +8,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `ingest_safe()` reads Sentinel-1 SAFE products (folder, `manifest.safe`, zip, folder of these, or a
+  list) from `manifest.safe` and the product annotation XML, with no LLM call (FR-B2). It reads mission,
+  platform, mode, polarisations, product type, absolute and relative orbit, pass, start and stop time and
+  footprint, and the band from `radarFrequency`. Annotations are checked against the manifest. Each fact's
+  provenance names the file it came from.
+- `ingest_text()` extracts facts from SAR papers, mission handbooks and event reports with an LLM and
+  SAR-tuned prompts (`jusar/prompts/*.txt`), checked against the SAR ontology by Juuri (FR-B5). Triples
+  that break the ontology are quarantined and listed in the report. `sar_llm()` is the prompt wrapper.
+- `jusar.OllamaLLM` and `jusar.OllamaEmbedder`, re-exported from Juuri.
+- `ReaderError`, the base class of `StacError` and `SafeError`.
+- Re-ingesting a scene replaces only its facts (FR-B4). Every new fact is checked against the store as it
+  will be after the old facts are removed, including entity types, so a failing re-ingest changes nothing.
+- Provenance on every ingested fact (FR-B3): the Item or product ID as `source`, the file in `chunk_id`, and
+  confidence 1.0. STAC `chunk_id`s are `<file>#<Item ID>` so Items from one ItemCollection file are told
+  apart in citations. `source_file()` returns the file path of a record from either reader.
 - `ingest_stac()` reads STAC Items (dict, file, folder or list) into the graph with no LLM call (FR-B1).
   It reads `sar:instrument_mode` / `instrument:modes`, `sar:frequency_band`, `sar:polarizations`,
-  `sar:product_type` / `product:type`, `sat:orbit_state`, `sat:relative_orbit`, `datetime`,
-  `start_datetime`, `end_datetime`, `geometry` and `platform`. Provenance is the Item ID, the file, and
+  `sar:product_type` / `product:type`, `sat:orbit_state`, `sat:relative_orbit`, `sat:absolute_orbit`,
+  `datetime`,
+  `start_datetime`, `end_datetime`, `geometry`, `platform` and `constellation`. Provenance is the Item ID, the file, and
   confidence 1.0. Invalid Items raise `StacError` before anything is added, or are skipped with
   `on_error="skip"`.
 - SAR ontology release `v2`: `OrbitState` (`Ascending`, `Descending`, `Geostationary`, `Crossing`),
-  `Instant` and `Geometry`, with `HAS_ORBIT_STATE`, `ACQUIRED_AT`, `STARTS_AT`, `ENDS_AT` and
-  `HAS_GEOMETRY`. Additive: `jusar.upgrade(kg)` moves v1 stores to v2 with no retyping.
+  `Instant` and `Geometry`, with `HAS_ORBIT_STATE`, `ACQUIRED_AT`, `STARTS_AT`, `ENDS_AT`,
+  `HAS_GEOMETRY` and `ON_ORBIT`. Additive: `jusar.upgrade(kg)` moves v1 stores to v2 with no retyping.
 - Mapping table from ontology terms to STAC fields (`sar` v1.3.2, `sat` v1.2.0, `product` v1.1.0,
   `instruments` v0.2.0) and CEOS CARD4L NRB v5.5 items, versioned with the ontology (FR-A6).
 - `stac_class()` turns controlled STAC values into ontology classes and raises `MappingError` for
@@ -31,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the steps in one atomic `migrate()`, and `stale_scenes()` lists the scenes to re-ingest.
 
 ### Changed
+- STAC: `PART_OF` is not added when `constellation` equals `platform`; the name is one Platform entity.
 - `jusar.SAR` is now the v2 module. The v1 module is kept unchanged as `jusar.ontology.SAR_V1`.
 - `sat:orbit_state` is mapped to `HAS_ORBIT_STATE` and no longer listed in `UNMAPPED_STAC`.
 
