@@ -31,13 +31,14 @@ v0.2.0 is early and the API may change. It ships SAR ontology release `v2`. Upgr
 | Time windows | Acquisition start and stop as UTC datetimes; `overlaps` and `within` window filters exact to the second, and a `TimeIndex` |
 | Numeric parameters | Incidence angle, frequency, wavelength, resolution, pixel spacing, looks, NESZ and baselines with units; `range_filter()` |
 | Coverage | `coverage()` finds the acquisitions over an AOI in a time window, filtered by mode, band, polarization and orbit direction |
+| InSAR pairs | `insar_pairs()` finds pair candidates over an AOI: same track and mode, overlapping footprints, within a temporal and perpendicular baseline |
 | Reader interface | A new metadata format is one `Reader` subclass. `SceneBuilder` gives every reader the same scene shape |
 | Text extraction | `ingest_text()` extracts facts from papers, mission handbooks and event reports with an LLM and SAR-tuned prompts, checked against the SAR ontology |
 | EO ontology import | `load_turtle()` and `load_shacl()` layer existing OWL/Turtle ontologies and SHACL shapes on top of `sar` |
 
 Not built yet:
 
-- the SAR query operations `insar_pairs()`, `lineage()`, `impact()`, `revisit()` and event chains, with spatial, time and range ops inside `query()` and `ask()` (group D);
+- the SAR query operations `lineage()`, `impact()`, `revisit()` and event chains, with spatial, time and range ops inside `query()` and `ask()` (group D);
 - cited answers, grounding checks and the SAR benchmark (group E);
 - reasoner plugins (group F);
 - Turtle/GeoSPARQL and GeoJSON export (group G).
@@ -301,6 +302,38 @@ index.coverage(aoi, "2026-01-01", "2026-06-30", mode="IW")
 - **Speed:** with 100,000 acquisitions, building a `CoverageIndex` takes about 1.2 s. A query then takes under 1 ms for a city-sized AOI and up to about 70 ms for a 30°×20° area over a year (1,076 results). `js.coverage(kg, ...)` without `index=` builds the index for that call, which takes about 1 s at that size, so reuse an index for repeated queries.
 - **Snapshot:** call `index.rebuild()` after ingesting.
 
+## InSAR pairs
+
+`insar_pairs()` finds InSAR pair candidates over an AOI:
+
+```python
+pairs = js.insar_pairs(kg, aoi, max_temporal_days=24, max_perp_baseline_m=150)
+for p in pairs:                        # sorted by reference, then secondary, start time
+    p.reference.acquisition, p.secondary.acquisition, p.track, p.mode, p.temporal_days, p.baselines
+pairs.unpaired                         # {acquisition: reason} for scenes that cannot be paired at all
+
+js.insar_pairs(kg, "toronto", 12, start="2026-01-01", polarization="VV", index=index)
+```
+
+- **Which pairs:** two acquisitions over the AOI pair up when they:
+  - share track and mode, the FR-A4 rule, so `insar_pair_problems()` is empty for every pair;
+  - have footprints that intersect;
+  - are 1 to `max_temporal_days` days apart.
+- **Temporal baseline:** `temporal_days` counts the days between the two UTC acquisition dates, as InSAR tools do. The fixtures' Sentinel-1 12-day repeat is 12, though the passes are 12 days and 11.88 s apart; `temporal_seconds` holds the exact gap. Scenes from the same date on one track are slices of one pass, so they never pair.
+- **Perpendicular baseline:** a baseline belongs to a pair, so it is read from products `DERIVED_FROM` both acquisitions that state `PERPENDICULAR_BASELINE`, such as an interferogram. With `max_perp_baseline_m`, a stated baseline must not exceed it in magnitude, and if several products state baselines, all must. A pair with no stated baseline is kept, with `baselines == ()`. Nothing is estimated from orbits.
+- **Narrowing scenes:** `start`, `end`, `mode`, `band`, `polarization` and `orbit` narrow the scenes first, as in `coverage()`. Pass `index=` to reuse a `CoverageIndex`.
+
+Which missions pair, on the real vendor and NISAR metadata used for FR-B7:
+
+| Mission | Pairs | Why |
+|---|---|---|
+| Sentinel-1 (STAC, SAFE) | yes | track from `sat:relative_orbit` or `relativeOrbitNumber`, mode from metadata |
+| Capella | when the Item has `sat:relative_orbit` | 4 pairs found in 25 Items, 3 of them from Capella's own InSAR collections |
+| ICEYE, Umbra | no | their STAC Items have no `sat:relative_orbit`, so no track is recorded |
+| NISAR | no | the UMM-G metadata names no imaging mode |
+
+`pairs.unpaired` gives the reason for each of these scenes, e.g. `"no track recorded"` or `"no mode recorded"`.
+
 ## Commercial and new missions
 
 Capella, ICEYE and Umbra publish STAC Items with the `sar` and `sat` fields juSAR reads, so `ingest_stac()` reads them. They need no reader of their own. The tests use real Items from each company's open data catalog.
@@ -324,7 +357,7 @@ report = js.ingest_nisar(kg, "nisar_granules/")   # CMR responses, CMR items or 
 It reads the platform, the band from the instrument (L-SAR is L-band), the product type, the polarizations of every frequency, the pass, track, orbit, start and end time, and the footprint.
 
 - **Product types:** RSLC, GSLC and GCOV are supported. Pair products (RIFG, RUNW, GUNW, ROFF, GOFF) come from two acquisitions and raise `NisarError`.
-- **No mode:** NISAR metadata names no imaging mode, so NISAR scenes have no `IN_MODE` fact, and `is_insar_pair()` reports the missing mode.
+- **No mode:** NISAR metadata names no imaging mode, so NISAR scenes have no `IN_MODE` fact. `is_insar_pair()` reports the missing mode, and `insar_pairs()` lists NISAR scenes as unpaired.
 
 ## Writing a reader
 

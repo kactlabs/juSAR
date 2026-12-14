@@ -16,6 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a polarization list must all be present, and an acquisition that does not state a filtered value is
   left out.
 
+- `insar_pairs(kg, aoi, max_temporal_days, max_perp_baseline_m=None)` returns InSAR pair candidates
+  over an AOI (FR-D2). A pair shares track and mode, has intersecting footprints, and is 1 to
+  `max_temporal_days` days apart by UTC date. The perpendicular baseline is read from products derived
+  from both acquisitions, and pairs without one are kept. Each `Pair` has its reference and secondary
+  `Scene`, track, mode, temporal baseline in days and seconds, and baselines. `Pairs.unpaired` says why
+  a scene could not be paired.
+
 ### Fixed
 
 - `contains()` and `within()` returned false for polygons that share an edge with decimal coordinates,
