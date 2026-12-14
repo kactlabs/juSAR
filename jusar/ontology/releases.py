@@ -14,7 +14,7 @@ from typing import Dict, List, Mapping, Optional, Sequence
 
 from juuri import CORE, Module, Schema, SchemaError, TripleStore
 
-from .sar import SAR, SAR_V1, VERSION
+from .sar import SAR, SAR_V1, SAR_V2, VERSION
 
 PREFIX = "sar-"
 
@@ -46,10 +46,13 @@ class Release:
 
 RELEASES: Sequence[Release] = (
     Release("v1", SAR_V1, notes="First release: SAR classes, vocabularies, relations and rules (FR-A1 to FR-A4)."),
-    Release("v2", SAR, notes="Adds OrbitState (Ascending, Descending, Geostationary, Crossing), Instant and "
-                             "Geometry, and HAS_ORBIT_STATE, ACQUIRED_AT, STARTS_AT, ENDS_AT, HAS_GEOMETRY and "
-                             "ON_ORBIT, for STAC and SAFE ingest (FR-B1, FR-B2). Additive: v1 stores upgrade "
-                             "with no retyping."),
+    Release("v2", SAR_V2, notes="Shipped in juSAR 0.2.0. Adds OrbitState (Ascending, Descending, Geostationary, "
+                                "Crossing); Instant, Geometry and the Quantity classes; SlidingSpotlight and the "
+                                "vendor product types; HAS_ORBIT_STATE, ACQUIRED_AT, STARTS_AT, ENDS_AT, "
+                                "HAS_GEOMETRY, ON_ORBIT and 14 numeric parameter relations (FR-B1 to FR-B7, FR-C1 "
+                                "to FR-C4). Additive: v1 stores upgrade with no retyping."),
+    Release("v3", SAR, notes="Adds the event kinds Flood, OilSpill, Subsidence and ShipDetection under Event, for "
+                             "event chains (FR-D5). Additive: v2 stores upgrade with no retyping."),
 )
 
 

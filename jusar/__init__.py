@@ -3,6 +3,7 @@ from juuri import OllamaEmbedder, OllamaLLM
 
 from .coverage import CoverageError, CoverageIndex, Scene, coverage
 from .lineage import Lineage, LineageError, impact, lineage
+from .events import Detection, EventChain, EventError, event_chains
 from .pairs import Pair, PairError, Pairs, insar_pairs
 from .revisit import Gap, Revisit, Series, Visit, revisit
 from .extract import ExtractPromptError, TextIngest, ingest_text, sar_llm
@@ -17,7 +18,8 @@ from .readers import (NisarError, ReaderError, SafeError, SafeIngest, StacError,
 
 __version__ = "0.2.0"
 __all__ = ["SAR", "CoverageError", "CoverageIndex", "Scene", "coverage", "Pair", "PairError", "Pairs", "insar_pairs",
-           "Lineage", "LineageError", "impact", "lineage", "Gap", "Revisit", "Series", "Visit", "revisit", "Area", "GeometryError", "add_aoi", "aoi", "footprint_of", "footprints", "geometry_of",
+           "Lineage", "LineageError", "impact", "lineage", "Gap", "Revisit", "Series", "Visit", "revisit",
+           "Detection", "EventChain", "EventError", "event_chains", "Area", "GeometryError", "add_aoi", "aoi", "footprint_of", "footprints", "geometry_of",
            "SpatialIndex", "contains", "geometry_for", "intersects", "spatial_filter", "spatial_query", "within",
            "Span", "TimeError", "TimeIndex", "time_filter", "time_query", "times_of",
            "Quantity", "QuantityError", "add_value", "range_filter", "range_query", "value_of", "values_for",

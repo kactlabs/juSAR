@@ -33,6 +33,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   between consecutive visits and their minimum, maximum, median and mean in days and exact seconds
   (FR-D4). Slices of one pass count as one visit. Scenes with no track count only in the merged series.
 
+- `event_chains(kg, kind=, aoi=, start=, end=)` lists events with the products that `DETECTED` them, in
+  time order (FR-D5). A detection is dated by the newest acquisition its product was made from. Dates
+  a source states for the event come from the `DETECTED` facts' `valid_from` and `valid_to`. Each
+  `EventChain` has `to_context()` for cited prompt text.
+- SAR ontology release `v3`: the event kinds `Flood`, `OilSpill`, `Subsidence` and `ShipDetection`
+  under `Event`. It only adds terms. Stores made with juSAR 0.2.0 are on `sar-v2` and move to v3 with
+  `jusar.upgrade(kg)`. The v2 module is kept unchanged as `jusar.ontology.SAR_V2`.
+
+### Changed
+
+- `jusar.SAR` and `jusar.sar_schema()` are now ontology `v3`.
+- The event-report extraction prompt asks for the specific event kind instead of `Event`.
+- The `RELEASES` note for `v2` lists everything v2 added. It used to name only the FR-B1/FR-B2 terms.
+
 ### Fixed
 
 - `contains()` and `within()` returned false for polygons that share an edge with decimal coordinates,

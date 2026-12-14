@@ -11,13 +11,13 @@ Requires Python 3.9+ and `juuri>=0.5.0,<0.6`. The core install pulls in nothing 
 
 ## Status
 
-v0.2.0 is early and the API may change. It ships SAR ontology release `v2`. Upgrading a 0.1.0 store is covered under [Ontology releases](#ontology-releases), and every change is listed in `CHANGELOG.md`. Implemented so far:
+v0.2.0 is early and the API may change. It ships SAR ontology release `v2`; the code here, not yet released, is on `v3`. Upgrading a 0.1.0 store is covered under [Ontology releases](#ontology-releases), and every change is listed in `CHANGELOG.md`. Implemented so far:
 
 | Part | What you get |
 |---|---|
 | SAR ontology | `jusar.SAR`, a Juuri module named `sar` that requires `core` |
 | Classes | Mission, Platform, Sensor, ImagingMode, Acquisition, Product, ProductType, FrequencyBand, Polarization, Orbit, Track, Frame, Footprint, AreaOfInterest, GroundTarget, ProcessingStep, Algorithm, Organization, Publication |
-| Vocabularies | Bands (`XBand`, `CBand`, `SBand`, `LBand`, `PBand`), polarizations (HH, HV, VH, VV), modes (Stripmap, ScanSAR, Spotlight, SlidingSpotlight, IW, EW, SM, WV), product types (RAW, SLC, GRD, Interferogram, Coherence, Displacement, and vendor types GEC, GTC, GEO, SICD, SIDD, CPHD, RSLC, GSLC, GCOV), orbit states (Ascending, Descending, Geostationary, Crossing) |
+| Vocabularies | Bands (`XBand`, `CBand`, `SBand`, `LBand`, `PBand`), polarizations (HH, HV, VH, VV), modes (Stripmap, ScanSAR, Spotlight, SlidingSpotlight, IW, EW, SM, WV), product types (RAW, SLC, GRD, Interferogram, Coherence, Displacement, and vendor types GEC, GTC, GEO, SICD, SIDD, CPHD, RSLC, GSLC, GCOV), orbit states (Ascending, Descending, Geostationary, Crossing), event kinds (Flood, OilSpill, Subsidence, ShipDetection) |
 | Relations | `CARRIES`, `ACQUIRED_BY`, `IN_MODE`, `HAS_POLARIZATION`, `ON_TRACK`, `COVERS`, `DERIVED_FROM`, `PROCESSED_WITH`, `OBSERVES`, `DETECTED`, `PART_OF`, `OPERATED_BY`, `DESCRIBED_IN`, `IN_BAND`, `HAS_PRODUCT_TYPE`, `HAS_ORBIT_STATE`, `ACQUIRED_AT`, `STARTS_AT`, `ENDS_AT`, `HAS_GEOMETRY`, `ON_ORBIT` |
 | Rules | `PART_OF` and `DERIVED_FROM` are transitive. `ACQUIRED_BY` and `IN_MODE` are functional, and `IN_MODE` allows at most one per acquisition |
 | InSAR check | `is_insar_pair()` and `insar_pair_problems()` check that two acquisitions share track and mode |
@@ -34,13 +34,14 @@ v0.2.0 is early and the API may change. It ships SAR ontology release `v2`. Upgr
 | InSAR pairs | `insar_pairs()` finds pair candidates over an AOI: same track and mode, overlapping footprints, within a temporal and perpendicular baseline |
 | Lineage and impact | `lineage()` walks a product back to its sources and `impact()` forward to every product made from it, over `DERIVED_FROM`, with cited chains |
 | Revisit | `revisit()` gives the visits over an AOI per track and overall, with the gaps between them and their statistics |
+| Event chains | `event_chains()` lists events (flood, oil spill, subsidence, ship) with the products that detected them, in time order |
 | Reader interface | A new metadata format is one `Reader` subclass. `SceneBuilder` gives every reader the same scene shape |
 | Text extraction | `ingest_text()` extracts facts from papers, mission handbooks and event reports with an LLM and SAR-tuned prompts, checked against the SAR ontology |
 | EO ontology import | `load_turtle()` and `load_shacl()` layer existing OWL/Turtle ontologies and SHACL shapes on top of `sar` |
 
 Not built yet:
 
-- event chains (FR-D5), with spatial, time and range ops inside `query()` and `ask()` (group D);
+- spatial, time and range ops, and the SAR operations above, inside `query()` and `ask()` (FR-D6);
 - cited answers, grounding checks and the SAR benchmark (group E);
 - reasoner plugins (group F);
 - Turtle/GeoSPARQL and GeoJSON export (group G).
@@ -53,7 +54,7 @@ See `juSAR-library-requirements.md` for the plan.
 import juuri as jr
 import jusar as js
 
-kg = jr.TripleStore(schema=js.sar_schema())   # CORE + SAR, schema version "sar-v2"
+kg = jr.TripleStore(schema=js.sar_schema())   # CORE + SAR, schema version "sar-v3"
 
 kg.add("A1", "ON_TRACK", "T124", subject_type="Acquisition", object_type="Track")
 kg.add("A1", "IN_MODE", "IW", object_type="IW")
@@ -378,6 +379,24 @@ r.untracked, r.untimed            # scenes counted only in `overall`, and scenes
 - **Overall:** `overall` merges every track. Acquisitions with no track recorded, such as ICEYE and Umbra STAC Items, count only there, each as its own visit. On the real ICEYE stack used in the tests (site GFH1JM, May 2024), `overall` has 23 visits in about a week: a median gap of 0 days but 5.0 hours, and a longest gap of 19 hours.
 - **Narrowing scenes:** `start`, `end`, `mode`, `band`, `polarization` and `orbit` narrow the acquisitions, as in `coverage()`. Pass `index=` to reuse a `CoverageIndex`.
 
+## Event chains
+
+`event_chains()` lists events with the products that detected them, in time order:
+
+```python
+for chain in js.event_chains(kg, kind="flood", aoi="toronto", start="2026-01-01", end="2026-06-30"):
+    chain.event, chain.kind, chain.first_seen, chain.last_seen
+    [(d.product, d.seen.start_text) for d in chain.detections]
+    chain.stated_from, chain.stated_to       # dates a source gives for the event
+    print(chain.to_context())                # one cited line per detection, for an LLM prompt
+```
+
+- **What a chain is:** an event is an entity of an `Event` class that some product `DETECTED`. Events no product detected are not chains and are not returned.
+- **Event kinds:** ontology `v3` adds `Flood`, `OilSpill`, `Subsidence` and `ShipDetection`. A ship is an object, so its event is the detection. `kind` takes `"flood"`, `"oil spill"`, `"subsidence"`, `"ship"` or any `Event` class name, including one from your own module, and subclasses count.
+- **When a detection is seen:** each detection is dated by the acquisitions its product was made from, through `DERIVED_FROM`. A product can only show the event as of its newest input, so a change-detection map from a pre/post pair is dated by the post image. `d.spans` keeps every input's span. Detections with no time sort last, and chains sort by their first detection.
+- **Stated dates:** `stated_from` and `stated_to` come from the `valid_from` and `valid_to` of the `DETECTED` facts, which is where the event-report extraction prompt puts the dates a text gives.
+- **Filters:** `aoi` keeps detections whose product footprint meets it, using the `spatial` op. A product with no footprint falls back to the event's own `HAS_GEOMETRY`. `start` and `end` keep detections seen in the window, using the `timing` op. An event is returned if it keeps at least one detection.
+
 ## Commercial and new missions
 
 Capella, ICEYE and Umbra publish STAC Items with the `sar` and `sat` fields juSAR reads, so `ingest_stac()` reads them. They need no reader of their own. The tests use real Items from each company's open data catalog.
@@ -536,17 +555,23 @@ kg.unload_module("eo")
 
 ## Ontology releases
 
-Each SAR ontology release is a Juuri schema version (`sar-v1`, `sar-v2`), and every fact records the release it was added under. `upgrade()` moves a store to a newer release in one `migrate()` call: either every fact fits, or nothing changes. Modules you loaded on top of `sar` stay loaded.
+Each SAR ontology release is a Juuri schema version (`sar-v1`, `sar-v2`, `sar-v3`), and every fact records the release it was added under. `upgrade()` moves a store to a newer release in one `migrate()` call: either every fact fits, or nothing changes. Modules you loaded on top of `sar` stay loaded.
 
 ```python
 kg = jr.TripleStore(schema=js.sar_schema())
 kg.add("A1", "IN_MODE", "IW", subject_type="Acquisition", object_type="IW", source="scene1.json")
 
 js.upgrade(kg)              # [] when the store is on the latest release
-js.stale_scenes(kg)         # {} until an upgrade; then {"scene1.json": ["sar-v2"]}
+js.stale_scenes(kg)         # {} until an upgrade; then {"scene1.json": ["sar-v3"]}
 ```
 
-A store made with juSAR 0.1.0, or with a plain `jr.Schema(...)`, has no SAR version, so `upgrade()` will not guess which release it is on. For a 0.1.0 store, run `js.upgrade(kg, from_version="v1")`. That moves it to `v2`, which only adds terms. After that, every earlier source shows as stale in `js.stale_scenes(kg)`.
+A store made with juSAR 0.1.0, or with a plain `jr.Schema(...)`, has no SAR version, so `upgrade()` will not guess which release it is on. For a 0.1.0 store, run `js.upgrade(kg, from_version="v1")`. Stores made with `js.sar_schema()` in 0.2.0 are on `sar-v2`, so a plain `js.upgrade(kg)` works for them. Every release after v1 only adds terms, so an upgrade retypes nothing. After an upgrade, every earlier source shows as stale in `js.stale_scenes(kg)`.
+
+| Release | Shipped in | Adds |
+|---|---|---|
+| `v1` | 0.1.0 | the SAR classes, vocabularies, relations and rules (FR-A1 to FR-A4) |
+| `v2` | 0.2.0 | orbit states, `Instant`, `Geometry`, the `Quantity` classes, vendor modes and product types, and the time, geometry, orbit and numeric relations |
+| `v3` | not yet released | the event kinds `Flood`, `OilSpill`, `Subsidence` and `ShipDetection` (FR-D5) |
 
 Each release in `jusar.ontology.RELEASES` carries its notes and its migrate step, `classes={old class: new class}`. Downgrades raise `MigrationError`.
 

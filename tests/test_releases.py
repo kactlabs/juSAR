@@ -5,7 +5,7 @@ import juuri as jr
 import pytest
 
 import jusar as js
-from jusar.ontology import RELEASES, SAR_V1, VERSION, MigrationError, Release, current_release, release
+from jusar.ontology import RELEASES, SAR_V1, SAR_V2, VERSION, MigrationError, Release, current_release, release
 from jusar.ontology.sar import build
 
 V1 = RELEASES[0]
@@ -40,7 +40,7 @@ def scene_store(releases=RELEASES):
 def test_latest_release_is_current_version():
     assert RELEASES[-1].version == VERSION
     assert RELEASES[-1].module is js.SAR
-    assert [r.version for r in RELEASES] == ["v1", "v2"]
+    assert [r.version for r in RELEASES] == ["v1", "v2", "v3"]
     assert all(r.notes for r in RELEASES)
 
 
@@ -53,6 +53,13 @@ def test_v1_is_exactly_the_published_module():
     # The v1 module shipped in juSAR 0.1.0. It must never change, or 0.1.0 stores cannot upgrade.
     published = (FIXTURES / "sar_v1.json").read_text()
     assert json.dumps(SAR_V1.to_dict(), sort_keys=True) == published
+
+
+def test_v2_is_exactly_the_published_module():
+    # The v2 module shipped in juSAR 0.2.0. It must never change, or 0.2.0 stores cannot upgrade.
+    published = (FIXTURES / "sar_v2.json").read_text()
+    assert json.dumps(SAR_V2.to_dict(), sort_keys=True) == published
+    assert build("v2").to_dict() == SAR_V2.to_dict()
 
 
 def test_sar_schema_uses_juuri_versions():
@@ -70,12 +77,22 @@ def test_sar_schema_with_user_modules():
     assert list(js.sar_schema(ext).modules) == ["core", "sar", "nisar"]
 
 
-def test_real_v1_store_upgrades_to_v2():
+def test_real_v1_store_upgrades_to_the_latest():
     kg = scene_store()
-    assert [r.version for r in js.upgrade(kg)] == ["v2"]
-    assert kg.schema.version == "sar-v2"
-    assert "HAS_ORBIT_STATE" in kg.schema.relations
+    assert [r.version for r in js.upgrade(kg)] == ["v2", "v3"]
+    assert kg.schema.version == "sar-v3"
+    assert "HAS_ORBIT_STATE" in kg.schema.relations and "Flood" in kg.schema.classes
     assert js.stale_scenes(kg) == {"scene1.json": ["sar-v1"], "scene2.json": ["sar-v1"]}
+
+
+def test_real_v2_store_upgrades_to_v3():
+    # A store made with juSAR 0.2.0.
+    kg = jr.TripleStore(schema=js.sar_schema(version="v2"))
+    kg.add("A1", "IN_MODE", "IW", subject_type="Acquisition", object_type="IW", source="scene1.json")
+    assert [r.version for r in js.upgrade(kg)] == ["v3"]
+    assert kg.schema.version == "sar-v3" and kg.schema.is_a("Flood", "Event")
+    assert ("A1", "IN_MODE", "IW") in set(kg.find("A1"))
+    assert js.stale_scenes(kg) == {"scene1.json": ["sar-v2"]}
 
 
 def test_upgrade_runs_migrate_step_and_lists_stale_scenes():

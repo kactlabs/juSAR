@@ -8,7 +8,7 @@ from typing import Dict, List, Tuple
 
 from juuri import Module, SchemaBuilder
 
-VERSIONS: Tuple[str, ...] = ("v1", "v2")
+VERSIONS: Tuple[str, ...] = ("v1", "v2", "v3")
 VERSION = VERSIONS[-1]
 
 BANDS: Tuple[str, ...] = ("X", "C", "S", "L", "P")
@@ -33,6 +33,9 @@ PRODUCT_TYPES_V2: Dict[str, str] = {
     "GCOV": "ProductType",   # NISAR Geocoded Polarimetric Covariance
 }
 ALL_MODES: Tuple[str, ...] = MODES + tuple(MODES_V2)
+# v3: event kinds (FR-D5), as {name users type: class}.
+EVENT_KINDS: Dict[str, str] = {"flood": "Flood", "oil spill": "OilSpill", "subsidence": "Subsidence",
+                               "ship": "ShipDetection"}
 # v2: numeric parameters (FR-C4). Each dimension is a Quantity class; each parameter is a functional relation.
 DIMENSIONS: Tuple[str, ...] = ("Angle", "Length", "Frequency", "Duration", "Decibel", "Number")
 PARAMETERS: Dict[str, str] = {
@@ -141,7 +144,13 @@ def _v2(b: SchemaBuilder) -> None:
         b.relation(relation, "Entity", dimension, functional=True)
 
 
-_STEPS = {"v1": _v1, "v2": _v2}
+def _v3(b: SchemaBuilder) -> None:
+    # Event kinds for event chains (FR-D5). A ship is an object, so its event is the detection of it.
+    for kind in EVENT_KINDS.values():
+        b.cls(kind, parent="Event")
+
+
+_STEPS = {"v1": _v1, "v2": _v2, "v3": _v3}
 
 
 def build(version: str = VERSION) -> Module:
@@ -155,8 +164,9 @@ def build(version: str = VERSION) -> Module:
 
 
 SAR_V1: Module = build("v1")
+SAR_V2: Module = build("v2")
 SAR: Module = build()
 
-__all__: List[str] = ["SAR", "SAR_V1", "VERSION", "VERSIONS", "BANDS", "POLARIZATIONS", "MODES", "PRODUCT_TYPES",
+__all__: List[str] = ["SAR", "SAR_V1", "SAR_V2", "EVENT_KINDS", "VERSION", "VERSIONS", "BANDS", "POLARIZATIONS", "MODES", "PRODUCT_TYPES",
                       "DERIVED_PRODUCT_TYPES", "ORBIT_STATES", "MODES_V2", "PRODUCT_TYPES_V2", "ALL_MODES",
                       "METADATA_PRODUCT_TYPES", "DIMENSIONS", "PARAMETERS", "band_class", "build"]
