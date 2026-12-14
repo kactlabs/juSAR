@@ -49,6 +49,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `"filters"` on Juuri `match` and `instances` queries: spatial, time and range filters, applied before
   the query's `limit`.
 - `register_op()` and `SarOp` add an op to both `query()` and the `ask()` prompt.
+- `context(kg, question, embedder, tokens=)` gives cited context for any SAR question (FR-E1). It is Juuri's
+  `retrieve()` with a `to_context()` laid out like Juuri's, citing scene facts by scene ID and UTC
+  acquisition time, plus the file name when it is not the scene ID, instead of a local file path.
+  Each fact cites at most `max_refs` sources (default 3) and then `+N more`, so facts that thousands of
+  scenes state still fit. `cite()`, `Citer` and `to_context()` are public. SAR query results cite the
+  same way.
 
 ### Changed
 

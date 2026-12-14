@@ -33,6 +33,7 @@ from juuri.query import build_prompt as juuri_query_prompt
 from juuri.retrieve import estimate_tokens
 from juuri.temporal import parse_as_of
 
+from .context import Citer
 from .coverage import coverage
 from .events import event_chains
 from .extract import load_prompt
@@ -195,7 +196,9 @@ def register_op(op: SarOp, replace_existing: bool = False) -> SarOp:
 
 
 def _refs(kg: TripleStore, entity: str, most: int = 3) -> str:
-    refs = sorted({r.chunk_id or r.source for _, p, o in kg.find(entity, inferred=False)
+    """The citations of an entity's stated facts (scene ID and time for reader facts), sorted, at most `most`."""
+    citer = Citer(kg)
+    refs = sorted({citer.cite(r) for _, p, o in kg.find(entity, inferred=False)
                    for r in kg.provenance(entity, p, o) if r.chunk_id or r.source})
     return ", ".join(refs[:most]) + (", ..." if len(refs) > most else "") if refs else "no source"
 

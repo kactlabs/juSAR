@@ -1,6 +1,7 @@
 """juSAR - Juuri for SAR and SAtellite data."""
 from juuri import OllamaEmbedder, OllamaLLM
 
+from .context import Citer, cite, context, to_context
 from .coverage import CoverageError, CoverageIndex, Scene, coverage
 from .lineage import Lineage, LineageError, impact, lineage
 from .events import Detection, EventChain, EventError, event_chains
@@ -18,7 +19,7 @@ from .readers import (NisarError, ReaderError, SafeError, SafeIngest, StacError,
                       ingest_safe, ingest_stac, source_file)
 
 __version__ = "0.2.0"
-__all__ = ["SAR", "CoverageError", "CoverageIndex", "Scene", "coverage", "Pair", "PairError", "Pairs", "insar_pairs",
+__all__ = ["SAR", "Citer", "cite", "context", "to_context", "CoverageError", "CoverageIndex", "Scene", "coverage", "Pair", "PairError", "Pairs", "insar_pairs",
            "Lineage", "LineageError", "impact", "lineage", "Gap", "Revisit", "Series", "Visit", "revisit",
            "Detection", "EventChain", "EventError", "event_chains",
            "QueryPromptError", "SarOp", "SarResult", "ask", "query", "register_op", "Area", "GeometryError", "add_aoi", "aoi", "footprint_of", "footprints", "geometry_of",

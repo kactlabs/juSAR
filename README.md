@@ -36,6 +36,7 @@ v0.2.0 is early and the API may change. It ships SAR ontology release `v2`; the 
 | Revisit | `revisit()` gives the visits over an AOI per track and overall, with the gaps between them and their statistics |
 | Event chains | `event_chains()` lists events (flood, oil spill, subsidence, ship) with the products that detected them, in time order |
 | `query()` and `ask()` | Every SAR operation as query JSON, filters on Juuri's own queries, and `ask()` so an LLM can pick any of them |
+| Cited context | `context()` gives Juuri's retrieved facts as prompt text, citing each scene by ID and UTC acquisition time |
 | Reader interface | A new metadata format is one `Reader` subclass. `SceneBuilder` gives every reader the same scene shape |
 | Text extraction | `ingest_text()` extracts facts from papers, mission handbooks and event reports with an LLM and SAR-tuned prompts, checked against the SAR ontology |
 | EO ontology import | `load_turtle()` and `load_shacl()` layer existing OWL/Turtle ontologies and SHACL shapes on top of `sar` |
@@ -397,6 +398,33 @@ for chain in js.event_chains(kg, kind="flood", aoi="toronto", start="2026-01-01"
 - **Stated dates:** `stated_from` and `stated_to` come from the `valid_from` and `valid_to` of the `DETECTED` facts, which is where the event-report extraction prompt puts the dates a text gives.
 - **Filters:** `aoi` keeps detections whose product footprint meets it, using the `spatial` op. A product with no footprint falls back to the event's own `HAS_GEOMETRY`. `start` and `end` keep detections seen in the window, using the `timing` op. An event is returned if it keeps at least one detection.
 
+## Cited context
+
+`context()` turns a question into cited prompt text. It runs Juuri's `retrieve()`, then lays the facts out like Juuri's `to_context()`, citing each scene by its ID and UTC acquisition time:
+
+```python
+kg.embed(js.OllamaEmbedder("nomic-embed-text"))       # once, as for Juuri's retrieve()
+text = js.context(kg, "Which Sentinel-1 scenes cover Toronto?", embedder, tokens=2000)
+```
+
+```
+FACTS:
+- S1A_..._9F3C#acquisition IN_MODE IW [S1A_..._9F3C (2026-03-01T23:12:33.12Z)]
+- sentinel-1a PART_OF sentinel-1 [S1A_..._9F3C (2026-03-01T23:12:33.12Z), S1A_..._1B2D (2026-03-13T23:12:45Z)]
+- S1B_..._ECC8#acquisition IN_BAND C-band [S1B_..._ECC8 (2021-04-01T05:26:23.794457Z, s1b-iw-grd-vv-....xml)]
+- sentinel-1a OPERATED_BY ESA [s1_handbook.txt#0]
+
+SOURCES:
+[s1_handbook.txt#0] Sentinel-1A is part of the Sentinel-1 mission and is operated by ESA.
+```
+
+- **Same facts as Juuri:** the facts, their order and the budget rules are Juuri's. Only the citation differs.
+- **Reader facts:** cite the scene ID, its acquisition time, and the file name when it adds something, such as `manifest.safe` or an annotation file. A product made from several scenes cites their time range.
+- **Text facts:** keep Juuri's `<document>#<chunk>`, and their passages follow under `SOURCES:`.
+- **Why the change:** Juuri cites by `chunk_id`, which for STAC is `<full file path>#<Item ID>`. That has no date, and it puts a local path into a prompt that may go to a cloud LLM. In the tests the new citations are under 70% of Juuri's length. The full path stays in the provenance, for `js.source_file()`.
+- **Capped citations:** each fact cites at most three sources and then `+N more`. A fact thousands of scenes state, like `sentinel-1a PART_OF sentinel-1`, would otherwise make one line too long to fit any budget, and Juuri drops it. Pass `max_refs=None` to cite every source.
+- **Elsewhere:** `js.cite(kg, record)` cites one provenance record. `js.to_context(kg, hits)` renders hits you retrieved yourself. Other keyword arguments of `context()` go to `retrieve()`, e.g. `seeds`, `hops`, `classes`, `as_of`. The SAR query results from `js.query()` and `js.ask()` cite the same way.
+
 ## Queries and questions
 
 `js.query()` runs every SAR operation from JSON, and `js.ask()` lets an LLM write that JSON from a question:
@@ -405,7 +433,7 @@ for chain in js.event_chains(kg, kind="flood", aoi="toronto", start="2026-01-01"
 r = js.query(kg, {"op": "coverage", "aoi": "toronto", "start": "2026-03-01", "end": "2026-03-31",
                   "band": "C", "polarization": "VV"})
 r.value                 # what coverage() returned
-print(r.to_context(tokens=2000))   # cited lines: time, scene, mode, band, polarizations, orbit, track [source file]
+print(r.to_context(tokens=2000))   # cited lines: time, scene, mode, band, polarizations, orbit, track [scene (time)]
 
 llm = js.OllamaLLM("qwen2.5:7b-instruct")
 result = js.ask(kg, "Which C-band VV scenes cover Toronto in March 2026?", llm)
@@ -552,7 +580,7 @@ Every fact a reader adds carries a Juuri provenance record:
 | `chunk_id` | `<file>#<Item ID>`, or `None` for a dict | the file the fact was read from: `manifest.safe` or an annotation file. In a zip it is `<zip>!/<path>` |
 | `confidence` | 1.0 | 1.0 |
 
-The STAC `chunk_id` includes the Item ID because one ItemCollection file can hold many Items, and Juuri cites a fact by its `chunk_id`. `js.source_file(record)` returns the file path for either reader.
+The STAC `chunk_id` includes the Item ID because one ItemCollection file can hold many Items, and Juuri cites a fact by its `chunk_id`. `js.source_file(record)` returns the file path for either reader. In prompts, `js.context()` cites scenes by ID and acquisition time instead; see [Cited context](#cited-context).
 
 ```python
 (record,) = kg.provenance("S1A_..._9F3C#acquisition", "IN_MODE", "IW")

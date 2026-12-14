@@ -51,7 +51,8 @@ def test_coverage(kg):
     text = result.to_context()
     assert text.startswith("COVERAGE: 2 acquisitions")
     assert f"- 2026-03-01T23:12:33.12Z {A1}: mode IW, band C-band, polarizations VH+VV" in text
-    assert f"[{FIX / 'stac' / 'sentinel-1-grd' / (ID1 + '.json')}#{ID1}]" in text        # cites the Item's file
+    assert f"[{ID1} (2026-03-01T23:12:33.12Z)]" in text           # cites the scene and its time (FR-E1)
+    assert str(FIX) not in text                                     # no local path in a prompt
 
 
 def test_every_built_in_op(kg):
