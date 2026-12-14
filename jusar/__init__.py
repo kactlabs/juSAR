@@ -1,6 +1,7 @@
 """juSAR - Juuri for SAR and SAtellite data."""
 from juuri import OllamaEmbedder, OllamaLLM
 
+from .coverage import CoverageError, CoverageIndex, Scene, coverage
 from .extract import ExtractPromptError, TextIngest, ingest_text, sar_llm
 from .geo import Area, GeometryError, add_aoi, aoi, footprint_of, footprints, geometry_of
 from .spatial import SpatialIndex, contains, geometry_for, intersects, spatial_filter, spatial_query, within
@@ -12,7 +13,7 @@ from .readers import (NisarError, ReaderError, SafeError, SafeIngest, StacError,
                       ingest_safe, ingest_stac, source_file)
 
 __version__ = "0.2.0"
-__all__ = ["SAR", "Area", "GeometryError", "add_aoi", "aoi", "footprint_of", "footprints", "geometry_of",
+__all__ = ["SAR", "CoverageError", "CoverageIndex", "Scene", "coverage", "Area", "GeometryError", "add_aoi", "aoi", "footprint_of", "footprints", "geometry_of",
            "SpatialIndex", "contains", "geometry_for", "intersects", "spatial_filter", "spatial_query", "within",
            "Span", "TimeError", "TimeIndex", "time_filter", "time_query", "times_of",
            "Quantity", "QuantityError", "add_value", "range_filter", "range_query", "value_of", "values_for",

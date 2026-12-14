@@ -23,7 +23,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Set,
 
 from juuri import QueryResult, TripleStore
 
-from .geo import Area, AreaLike, PolygonCoords, Position, geometry_of
+from .geo import Area, AreaLike, GeometryError, PolygonCoords, Position, geometry_of
 from .results import Results, filter_results
 
 BBox = Tuple[float, float, float, float]
@@ -53,6 +53,28 @@ def _segments_cross(a: Position, b: Position, c: Position, d: Position) -> bool:
     """The segments cross at one point inside both (not at an end, not along a shared line)."""
     o1, o2, o3, o4 = _orient(a, b, c), _orient(a, b, d), _orient(c, d, a), _orient(c, d, b)
     return o1 * o2 < 0 and o3 * o4 < 0
+
+
+# Relative tolerance for "this computed point lies on that edge". Only midpoints are computed (vertices are
+# compared exactly), and rounding a midpoint of a shared edge can move it about 1e-16 of the edge length off
+# the line. 1e-9 of the edge length is about 0.1 mm on a 100 km edge.
+_ON_EDGE_TOLERANCE = 1e-9
+
+
+def _near_edge(p: Position, a: Position, b: Position) -> bool:
+    """p lies on segment ab up to rounding of a computed point."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length2 = dx * dx + dy * dy
+    if length2 == 0:
+        return p == a
+    t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length2
+    if t < -_ON_EDGE_TOLERANCE or t > 1 + _ON_EDGE_TOLERANCE:
+        return False
+    return abs(_orient(a, b, p)) <= _ON_EDGE_TOLERANCE * length2
+
+
+def _on_boundary(p: Position, area: Area) -> bool:
+    return any(_near_edge(p, a, b) for a, b in _edges(area))
 
 
 def _ring_side(p: Position, ring: Sequence[Position]) -> int:
@@ -133,7 +155,8 @@ def contains(a: AreaLike, b: AreaLike) -> bool:
     for p, q in _edges(b):
         if any(_segments_cross(p, q, r, s) for r, s in a_edges):
             return False
-        if _area_side(((p[0] + q[0]) / 2, (p[1] + q[1]) / 2), a) < 0:
+        mid = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+        if not _on_boundary(mid, a) and _area_side(mid, a) < 0:
             return False
     # A hole (or a gap between parts) of a must not lie inside b.
     for poly in a.polygons:
@@ -232,6 +255,8 @@ class SpatialIndex:
     """An R-tree (Sort-Tile-Recursive packed) over every entity with HAS_GEOMETRY in a store.
 
     It is a snapshot: call rebuild() after ingesting or changing geometries.
+    skipped: {entity: reason} for entities left out because their geometry could not be read
+        (for example two different geometries for one footprint; see kg.conflicts()).
     """
 
     def __init__(self, kg: TripleStore, node_size: int = 16) -> None:
@@ -249,8 +274,13 @@ class SpatialIndex:
         """Read every geometry from the store again."""
         holders = sorted({t[0] for t in self.kg.find(predicate="HAS_GEOMETRY", inferred=False)})
         self._areas = {}
+        self.skipped: Dict[str, str] = {}
         for entity in holders:
-            area = geometry_of(self.kg, entity)
+            try:
+                area = geometry_of(self.kg, entity)
+            except GeometryError as exc:      # e.g. two geometries for one footprint: left out, not guessed
+                self.skipped[entity] = str(exc)
+                continue
             if area is not None:
                 self._areas[entity] = area
         entries = [(area.bbox, entity) for entity, area in self._areas.items()]

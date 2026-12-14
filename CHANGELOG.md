@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `coverage(kg, aoi, start, end, mode=, band=, polarization=, orbit=)` returns the acquisitions over an
+  area of interest in a time window, sorted by start time (FR-D1). The area can be a polygon or a stored
+  AOI name. Each result is a `Scene` with its products, time span and stated values. `CoverageIndex`
+  builds the spatial index once for repeated queries. Mode filters include subclasses and vendor names,
+  a polarization list must all be present, and an acquisition that does not state a filtered value is
+  left out.
+
+### Fixed
+
+- `contains()` and `within()` returned false for polygons that share an edge with decimal coordinates,
+  including a footprint and itself. Rounding put the shared edge's midpoint outside. A computed midpoint
+  now counts as on an edge within 1e-9 of the edge length.
+- `SpatialIndex` and `TimeIndex` no longer fail to build when one entity has contradicting facts
+  (two geometries for a footprint, or two start times). That entity is left out and listed in
+  `index.skipped`.
+
 ## [0.2.0] - 2026-12-12
 
 This release adds metadata ingest, LLM text extraction, and geometry, time and numeric filters.

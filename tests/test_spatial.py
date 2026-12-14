@@ -51,6 +51,16 @@ def test_predicates(a, b, i, w, c):
     assert within(b, a) is c                                     # within is contains reversed
 
 
+def test_shared_edges_with_decimal_coordinates():
+    # Rounding the midpoint of a shared edge must not make it fall outside (a bug found in FR-D1).
+    ring = [[-68.46448988, -15.48652697], [-68.38658721, -15.53784717], [-68.27992454, -15.3863516],
+            [-68.35778155, -15.3350639], [-68.46448988, -15.48652697]]          # a real Capella footprint
+    quad = {"type": "Polygon", "coordinates": [ring]}
+    half = {"type": "Polygon", "coordinates": [[ring[0], ring[1], ring[2], ring[0]]]}
+    assert contains(quad, quad) and within(quad, quad)
+    assert contains(quad, half) and within(half, quad) and not contains(half, quad)
+
+
 def test_holes():
     donut = {"type": "Polygon", "coordinates": [box(0, 0, 10, 10)["coordinates"][0],
                                                 box(3, 3, 7, 7)["coordinates"][0]]}

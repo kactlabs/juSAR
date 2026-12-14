@@ -220,7 +220,11 @@ def time_query(kg: TripleStore, spec: Any, start: Optional[Moment] = None, end: 
 
 
 class TimeIndex:
-    """Every acquisition's span, sorted by start, for fast window queries. A snapshot: rebuild() after ingesting."""
+    """Every acquisition's span, sorted by start, for fast window queries. A snapshot: rebuild() after ingesting.
+
+    skipped: {acquisition: reason} for acquisitions left out because their times contradict each other
+        (for example two STARTS_AT values; see kg.conflicts()).
+    """
 
     def __init__(self, kg: TripleStore) -> None:
         self.kg = kg
@@ -232,7 +236,16 @@ class TimeIndex:
     def rebuild(self) -> None:
         """Read every acquisition's times from the store again."""
         holders = sorted({t[0] for r in TIME_RELATIONS for t in self.kg.find(predicate=r, inferred=False)})
-        spans = [s for s in (own_span(self.kg, h) for h in holders) if s is not None]
+        self.skipped: Dict[str, str] = {}
+        spans = []
+        for holder in holders:
+            try:
+                span = own_span(self.kg, holder)
+            except TimeError as exc:          # e.g. two start times: left out, not guessed
+                self.skipped[holder] = exc.reason
+                continue
+            if span is not None:
+                spans.append(span)
         keyed = sorted(((s.start_seconds, s.end_seconds, s) for s in spans), key=lambda k: (k[0], k[2].acquisition))
         self._starts = [k[0] for k in keyed]
         self._spans = [(k[0], k[1], k[2]) for k in keyed]

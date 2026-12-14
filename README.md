@@ -30,13 +30,14 @@ v0.2.0 is early and the API may change. It ships SAR ontology release `v2`. Upgr
 | Spatial filters | `intersects`, `within` and `contains` on any entity or query result, and a `SpatialIndex` (R-tree) for finding scenes in an area |
 | Time windows | Acquisition start and stop as UTC datetimes; `overlaps` and `within` window filters exact to the second, and a `TimeIndex` |
 | Numeric parameters | Incidence angle, frequency, wavelength, resolution, pixel spacing, looks, NESZ and baselines with units; `range_filter()` |
+| Coverage | `coverage()` finds the acquisitions over an AOI in a time window, filtered by mode, band, polarization and orbit direction |
 | Reader interface | A new metadata format is one `Reader` subclass. `SceneBuilder` gives every reader the same scene shape |
 | Text extraction | `ingest_text()` extracts facts from papers, mission handbooks and event reports with an LLM and SAR-tuned prompts, checked against the SAR ontology |
 | EO ontology import | `load_turtle()` and `load_shacl()` layer existing OWL/Turtle ontologies and SHACL shapes on top of `sar` |
 
 Not built yet:
 
-- the SAR query operations `coverage()`, `insar_pairs()`, `lineage()`, `impact()`, `revisit()` and event chains, with spatial, time and range ops inside `query()` and `ask()` (group D);
+- the SAR query operations `insar_pairs()`, `lineage()`, `impact()`, `revisit()` and event chains, with spatial, time and range ops inside `query()` and `ask()` (group D);
 - cited answers, grounding checks and the SAR benchmark (group E);
 - reasoner plugins (group F);
 - Turtle/GeoSPARQL and GeoJSON export (group G).
@@ -94,7 +95,7 @@ Re-ingesting an Item replaces only that Item's facts; see [Re-ingest](#re-ingest
 
 An unknown value, such as band `Ku` or product type `RTC`, raises `StacError` with the file and Item ID, and nothing is added. Pass `on_error="skip"` to ingest the valid Items and list the rest in `report.skipped`.
 
-First ingest runs at about 5,600 Items per second. Re-ingesting Items already in the store is much slower; see [Re-ingest](#re-ingest).
+First ingest runs at about 5,600 Items per second for a few thousand scenes. It slows down for large archives from one platform, and re-ingesting Items already in the store is much slower; see [Re-ingest](#re-ingest).
 
 ## SAFE ingest
 
@@ -133,7 +134,12 @@ Both readers use the Item or product ID as the Juuri source. Re-ingesting a scen
 - **Checked before anything changes.** Every new fact is first checked against the store as it will be after the removal, including entity types. Examples of failures are a name used as a platform in one scene and as a mission in another, or an invalid Item. In those cases the store is left unchanged and `StacError` / `SafeError` is raised, or the scene is skipped with `on_error="skip"`.
 - **Not a conflict check.** Functional rules such as one mode per acquisition are not enforced on add. If another source still states the old mode, both modes remain, and `kg.conflicts()` reports them.
 
-Speed: Juuri's `remove_source()` rebuilds the whole store once per re-ingested scene. Its rebuild also compares a triple's provenance records pairwise. Facts every scene states, such as `sentinel-1a PART_OF sentinel-1`, therefore make each re-ingest slower as the store grows: about 0.26 s per scene on a 2,000-scene store. First ingest is not affected. Both costs need fixes in Juuri.
+Speed: Juuri checks a new provenance record against every record already on the fact, one by one. Facts every scene from one platform states, such as `sentinel-1a PART_OF sentinel-1`, gain one record per scene, so both ingest and re-ingest slow down as an archive grows:
+
+- **First ingest:** 10,000 scenes from one platform take about 5 s, against 0.17 s for scenes that share no fact.
+- **Re-ingest:** Juuri's `remove_source()` also rebuilds the whole store once per re-ingested scene. That takes about 0.26 s per scene on a 2,000-scene store.
+
+Both need fixes in Juuri; the record lookup is proposed in `juuri-proposals.md`.
 
 ## Footprints and areas of interest
 
@@ -186,10 +192,11 @@ js.intersects(a, b), js.within(a, b), js.contains(a, b)    # on Areas, GeoJSON o
 
 - **Which geometry:** the entity's own `HAS_GEOMETRY` (a footprint or an AOI); else the footprints it `COVERS` (an acquisition); else the footprints of what it is `DERIVED_FROM` (a product, or an interferogram made from two scenes). Several footprints count as one MultiPolygon. Entities with no geometry are dropped by a filter.
 - **Snapshot:** the index is a snapshot of the store. Call `index.rebuild()` after ingesting.
+- **Contradicting geometry:** a footprint with two different geometries is left out of the index and listed in `index.skipped`.
 - **Speed:** with 100,000 acquisitions, building the index takes about 1.1 s. Then a city-sized AOI query takes under 1 ms, and a 30°×20° area takes about 25 ms.
 - **Query limit:** a query's own `limit` applies before `spatial_query()` filters, so raise it when the area is selective. Putting spatial ops inside `query()` and `ask()` is FR-D6.
 - **Geometry model:** planar in longitude/latitude degrees, like GeoJSON. Holes and MultiPolygons are handled.
-- **Checked against shapely:** 4,632 random concave polygons with holes and MultiPolygons gave the same results as shapely's `intersects`, `covers` and `covered_by`.
+- **Checked against shapely:** 4,632 results on random concave polygons with holes and MultiPolygons, and 23,004 on polygons that share edges with decimal coordinates, match shapely's `intersects`, `covers` and `covered_by`. A computed edge midpoint counts as on an edge within 1e-9 of the edge length, about 0.1 mm on a 100 km edge, to absorb rounding.
 - **Antimeridian:** polygons that cross it are not handled.
 
 ## Time windows
@@ -218,7 +225,7 @@ index.acquisitions("2026-03-01", "2026-03-31")
 - **Window bounds:** RFC 3339 times with an offset, aware `datetime`s, or dates. Bounds are inclusive. A date is its whole UTC day, so `end="2026-06-30"` includes all of 30 June. Either bound may be left out. A time without an offset raises `TimeError`, since it cannot be placed in UTC.
 - **Precision:** comparisons are exact to any number of fractional-second digits. `span.start` and `span.end` are Python datetimes, which stop at microseconds.
 - **Contradicting times:** two different `STARTS_AT` values on one acquisition raise `TimeError` and show up in `kg.conflicts()`.
-- **Index:** `TimeIndex` is a snapshot. Call `rebuild()` after ingesting. With 100,000 acquisitions it builds in about 1.1 s, a one-day window takes 0.2 ms, and a one-month window takes about 5 ms.
+- **Index:** `TimeIndex` is a snapshot. Call `rebuild()` after ingesting. An acquisition with contradicting times is left out and listed in `index.skipped`. With 100,000 acquisitions it builds in about 1.1 s, a one-day window takes 0.2 ms, and a one-month window takes about 5 ms.
 - **Query limit:** as with `spatial_query()`, the query's own `limit` applies before filtering.
 
 ## Numeric parameters
@@ -259,6 +266,40 @@ Readers store these values where the metadata has them:
 
 - **STAC:** `sar:center_frequency`, `sar:bandwidth`, `view:incidence_angle`, `sar:resolution_*`, `sar:pixel_spacing_*` and `sar:looks_*`. Resolution, pixel spacing and looks go on the product; frequency, bandwidth and incidence on the acquisition.
 - **SAFE:** `radarFrequency`, `incidenceAngleMidSwath` and the range and azimuth pixel spacing from the annotations. A value is stated only when every annotation agrees. The sub-swaths of an IW or EW SLC differ, so those products get no single incidence angle or spacing.
+
+## Coverage
+
+`coverage()` finds the acquisitions over an area of interest in a time window:
+
+```python
+scenes = js.coverage(kg, aoi, "2026-01-01", "2026-06-30", mode="IW", polarization="VV", orbit="ascending")
+for s in scenes:                       # sorted by start time
+    s.acquisition, s.products, s.span.start, s.modes, s.polarizations, s.tracks
+
+js.coverage(kg, "toronto", "2026-03-01", "2026-03-31")            # an AOI stored with add_aoi()
+js.coverage(kg, aoi, mode="Spotlight", band="X", spatial="contains")   # scenes that cover the whole AOI
+
+index = js.CoverageIndex(kg)           # build once for repeated queries
+index.coverage(aoi, "2026-01-01", "2026-06-30", mode="IW")
+```
+
+- **Area:** a polygon (GeoJSON, WKT, a file or an `Area`), or the name of a stored AOI.
+- **Filters**, each optional:
+
+| Filter | Takes | A list means |
+|---|---|---|
+| `mode` | a mode class or vendor name, any letter case; subclasses count, so `"Spotlight"` also finds SlidingSpotlight | any of them |
+| `band` | `"C"`, `"C-band"` or `"CBand"` | any of them |
+| `polarization` | `"VV"`, `"HH"`, ... | all of them, so `["VV", "VH"]` finds dual-pol scenes |
+| `orbit` | `"ascending"`, `"descending"`, or another orbit state | any of them |
+
+- **Ops:** `spatial` is `"intersects"` (default), `"within"` or `"contains"`. `timing` is `"overlaps"` (default) or `"within"`. Time bounds work as in [Time windows](#time-windows).
+- **Missing values:** an acquisition that does not state a filtered value is left out; nothing is assumed. NISAR scenes, which have no mode, are never returned by a `mode` filter.
+- **Results:** each result is a `Scene` with the acquisition, its products, its time span and the values the store states. A field holds several values only when sources contradict each other.
+- **Unknown values:** an unknown filter value, such as band `"Ku"` or orbit `"polar"`, raises `CoverageError`.
+- **Contradicting facts:** an acquisition with two start times, or a footprint with two geometries, is left out of what it cannot be placed in, not guessed. It is listed in `index.skipped`, and the rest of the store is still searched.
+- **Speed:** with 100,000 acquisitions, building a `CoverageIndex` takes about 1.2 s. A query then takes under 1 ms for a city-sized AOI and up to about 70 ms for a 30°×20° area over a year (1,076 results). `js.coverage(kg, ...)` without `index=` builds the index for that call, which takes about 1 s at that size, so reuse an index for repeated queries.
+- **Snapshot:** call `index.rebuild()` after ingesting.
 
 ## Commercial and new missions
 
