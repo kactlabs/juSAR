@@ -85,7 +85,8 @@ def test_same_pass_slices_and_disjoint_footprints_are_not_pairs():
 
 
 def interferogram(kg, name, a, b, bperp):
-    kg.add(name, "DERIVED_FROM", f"{a}#acquisition", subject_type="Interferogram", source="ifg.txt")
+    kg.add(name, "DERIVED_FROM", f"{a}#acquisition", subject_type="Product", source="ifg.txt")
+    kg.add(name, "HAS_PRODUCT_TYPE", "Interferogram", object_type="Interferogram", source="ifg.txt")
     kg.add(name, "DERIVED_FROM", f"{b}#acquisition", source="ifg.txt")
     if bperp is not None:
         js.add_value(kg, name, "perpendicular_baseline", bperp, "m", source="ifg.txt")

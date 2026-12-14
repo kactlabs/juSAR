@@ -35,13 +35,13 @@ v0.2.0 is early and the API may change. It ships SAR ontology release `v2`; the 
 | Lineage and impact | `lineage()` walks a product back to its sources and `impact()` forward to every product made from it, over `DERIVED_FROM`, with cited chains |
 | Revisit | `revisit()` gives the visits over an AOI per track and overall, with the gaps between them and their statistics |
 | Event chains | `event_chains()` lists events (flood, oil spill, subsidence, ship) with the products that detected them, in time order |
+| `query()` and `ask()` | Every SAR operation as query JSON, filters on Juuri's own queries, and `ask()` so an LLM can pick any of them |
 | Reader interface | A new metadata format is one `Reader` subclass. `SceneBuilder` gives every reader the same scene shape |
 | Text extraction | `ingest_text()` extracts facts from papers, mission handbooks and event reports with an LLM and SAR-tuned prompts, checked against the SAR ontology |
 | EO ontology import | `load_turtle()` and `load_shacl()` layer existing OWL/Turtle ontologies and SHACL shapes on top of `sar` |
 
 Not built yet:
 
-- spatial, time and range ops, and the SAR operations above, inside `query()` and `ask()` (FR-D6);
 - cited answers, grounding checks and the SAR benchmark (group E);
 - reasoner plugins (group F);
 - Turtle/GeoSPARQL and GeoJSON export (group G).
@@ -345,7 +345,7 @@ Which missions pair, on the real vendor and NISAR metadata used for FR-B7:
 up = js.lineage(kg, "VELOCITY")              # upstream
 up.ends                                      # the sources, e.g. every acquisition behind the product
 up.depths                                    # every entity reached, with its fewest hops
-up.types["IFG_10_11"]                        # 'Interferogram'
+up.types["IFG_10_11"]                        # 'Product' (its kind is HAS_PRODUCT_TYPE Interferogram)
 print(up.to_context())                       # one cited block per branch, for an LLM prompt
 
 down = js.impact(kg, "S1A_..._9F3C#acquisition")   # downstream
@@ -396,6 +396,51 @@ for chain in js.event_chains(kg, kind="flood", aoi="toronto", start="2026-01-01"
 - **When a detection is seen:** each detection is dated by the acquisitions its product was made from, through `DERIVED_FROM`. A product can only show the event as of its newest input, so a change-detection map from a pre/post pair is dated by the post image. `d.spans` keeps every input's span. Detections with no time sort last, and chains sort by their first detection.
 - **Stated dates:** `stated_from` and `stated_to` come from the `valid_from` and `valid_to` of the `DETECTED` facts, which is where the event-report extraction prompt puts the dates a text gives.
 - **Filters:** `aoi` keeps detections whose product footprint meets it, using the `spatial` op. A product with no footprint falls back to the event's own `HAS_GEOMETRY`. `start` and `end` keep detections seen in the window, using the `timing` op. An event is returned if it keeps at least one detection.
+
+## Queries and questions
+
+`js.query()` runs every SAR operation from JSON, and `js.ask()` lets an LLM write that JSON from a question:
+
+```python
+r = js.query(kg, {"op": "coverage", "aoi": "toronto", "start": "2026-03-01", "end": "2026-03-31",
+                  "band": "C", "polarization": "VV"})
+r.value                 # what coverage() returned
+print(r.to_context(tokens=2000))   # cited lines: time, scene, mode, band, polarizations, orbit, track [source file]
+
+llm = js.OllamaLLM("qwen2.5:7b-instruct")
+result = js.ask(kg, "Which C-band VV scenes cover Toronto in March 2026?", llm)
+result.query            # the query the LLM wrote
+```
+
+| `op` | Keys (required in bold) |
+|---|---|
+| `coverage` | **`aoi`**, `start`, `end`, `mode`, `band`, `polarization`, `orbit`, `limit` |
+| `insar_pairs` | **`aoi`**, **`max_temporal_days`**, `max_perp_baseline_m`, `start`, `end`, `mode`, `band`, `polarization`, `orbit`, `limit` |
+| `revisit` | **`aoi`**, `start`, `end`, `mode`, `band`, `polarization`, `orbit` |
+| `lineage`, `impact` | **`entity`**, `max_hops` |
+| `event_chains` | `kind`, `aoi`, `start`, `end`, `limit` |
+| `match`, `instances`, `root_cause`, `blast_radius`, `paths` | Juuri's own ops, run by `kg.query()` unchanged |
+
+- **Juuri has no hook, so juSAR wraps it.** `js.query()` runs a SAR op itself and hands every other op to Juuri.
+- **Results:** a SAR op returns a `SarResult` with `value` (what the function returned), `query`, `len()` and `to_context(tokens=)`. That's the same shape as Juuri's `QueryResult`, so the caller can treat both alike.
+- **Strict checks:** as in Juuri, unknown keys and bad values raise `juuri.QueryError` and nothing is guessed. An `"as_of"` on a SAR op is an unknown key, because SAR ops take `start` and `end`.
+- **Names:** `aoi` is a stored AOI name, WKT or a GeoJSON object. A name, and an `entity` for `lineage`/`impact`, is linked with Juuri's `link_entity()`, which accepts other letter case or punctuation but rejects unknown and ambiguous names.
+- **Filters on Juuri queries:** a `match` or `instances` query can carry `"filters"`:
+
+```python
+js.query(kg, {"op": "match", "patterns": [{"subject": "?scene", "predicate": "IN_BAND", "object": "?band"}],
+              "limit": 20,
+              "filters": [{"type": "spatial", "aoi": "toronto", "var": "?scene"},
+                          {"type": "time", "start": "2026-03-01", "end": "2026-03-31", "var": "?scene"},
+                          {"type": "range", "parameter": "INCIDENCE_ANGLE", "low": 30, "high": 40, "unit": "deg",
+                           "var": "?scene"}]})
+```
+
+  Juuri runs the query at its largest limit (1,000), the filters are applied, and the query's own `limit` is applied last. So a row that passes the filters is never lost to the limit, which `spatial_query()` and the other `*_query()` helpers cannot promise.
+
+- **What `ask()` sends:** Juuri's own question-to-query prompt for the store's schema, plus a SAR block inserted before its "Worked examples." section. The block lists the SAR ops, the stored AOI names, the date rules ("March 2026" is `2026-03-01` to `2026-03-31`) and the filter syntax. The block is in `jusar/prompts/sar_query.txt`. If Juuri's prompt changes shape, `ask()` raises `QueryPromptError`, so a prompt without the SAR ops is never sent.
+- **Plugins:** `js.register_op(SarOp(name, keys, run, prompt))` adds an op to both `query()` and the `ask()` prompt, e.g. for a reasoner plugin.
+- **Not tested with a real model yet.** The tests use a fake LLM. They check the prompt and that whatever query comes back runs, but not how well a real model picks the SAR ops.
 
 ## Commercial and new missions
 

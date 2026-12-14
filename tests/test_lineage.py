@@ -18,10 +18,13 @@ def store():
     """Two real scenes, an interferogram made from their products, and two products made from it."""
     kg = jr.TripleStore(schema=js.sar_schema())
     js.ingest_stac(kg, FIX / "stac")
-    kg.add("IFG", "DERIVED_FROM", ID1, subject_type="Interferogram", source="processing.log")
+    kg.add("IFG", "DERIVED_FROM", ID1, subject_type="Product", source="processing.log")
+    kg.add("IFG", "HAS_PRODUCT_TYPE", "Interferogram", object_type="Interferogram", source="processing.log")
     kg.add("IFG", "DERIVED_FROM", ID2, source="processing.log")
-    kg.add("DISP", "DERIVED_FROM", "IFG", subject_type="Displacement", source="processing.log")
-    kg.add("COH", "DERIVED_FROM", "IFG", subject_type="Coherence", source="processing.log")
+    kg.add("DISP", "DERIVED_FROM", "IFG", subject_type="Product", source="processing.log")
+    kg.add("DISP", "HAS_PRODUCT_TYPE", "Displacement", object_type="Displacement", source="processing.log")
+    kg.add("COH", "DERIVED_FROM", "IFG", subject_type="Product", source="processing.log")
+    kg.add("COH", "HAS_PRODUCT_TYPE", "Coherence", object_type="Coherence", source="processing.log")
     return kg
 
 
@@ -32,7 +35,7 @@ def test_lineage_reaches_the_sources():
     assert result.ends == (A1, A2)
     assert result.depths == {"IFG": 1, ID1: 2, ID2: 2, A1: 3, A2: 3}
     assert result.entities == ["IFG", ID1, ID2, A1, A2]
-    assert result.types["IFG"] == "Interferogram" and result.types[A1] == "Acquisition"
+    assert result.types["IFG"] == "Product" and result.types[A1] == "Acquisition"
     assert result.complete and len(result.chains) == 2
     assert [t[2] for t in result.chains[0].triples] == ["IFG", ID1, A1]
 

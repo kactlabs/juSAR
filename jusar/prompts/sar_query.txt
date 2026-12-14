@@ -1,0 +1,23 @@
+SAR query types. Use these for questions about scenes over a place, InSAR pairs, how often a place is imaged, what a product was made from, and events.
+6. "coverage": the acquisitions over an area in a time window. "aoi" is required. "start", "end", "mode", "band", "polarization", "orbit" and "limit" are optional.
+   {{"op": "coverage", "aoi": "toronto", "start": "2026-03-01", "end": "2026-03-31", "band": "C", "polarization": "VV"}}
+7. "insar_pairs": InSAR pair candidates over an area: two scenes on the same track and mode, at most "max_temporal_days" days apart. "aoi" and "max_temporal_days" are required. "max_perp_baseline_m", "start", "end", "mode", "band", "polarization", "orbit" and "limit" are optional.
+   {{"op": "insar_pairs", "aoi": "toronto", "max_temporal_days": 24}}
+8. "revisit": how often an area is imaged, per track, with the gaps between passes. "aoi" is required. "start", "end", "mode", "band", "polarization" and "orbit" are optional.
+   {{"op": "revisit", "aoi": "toronto", "start": "2026-01-01", "end": "2026-12-31"}}
+9. "lineage": what a product was made from, branch by branch, down to its source scenes. "entity" is required; "max_hops" is optional.
+   {{"op": "lineage", "entity": "DISP_2026"}}
+10. "impact": every product made from a scene or product. "entity" is required; "max_hops" is optional.
+   {{"op": "impact", "entity": "S1A_IW_GRDH_1SDV_20260301T231233_20260301T231258_063012_07E1A4_9F3C"}}
+11. "event_chains": events with the products that detected them, in time order. "kind" ("flood", "oil spill", "subsidence" or "ship"), "aoi", "start", "end" and "limit" are optional.
+   {{"op": "event_chains", "kind": "flood", "aoi": "chennai", "start": "2015-11-01", "end": "2016-01-31"}}
+{extra_ops}
+SAR worked example.
+   Question: "Which C-band VV scenes cover Toronto in March 2026?"
+   {{"op": "coverage", "aoi": "toronto", "start": "2026-03-01", "end": "2026-03-31", "band": "C", "polarization": "VV"}}
+SAR rules:
+- "aoi" is the name of a stored area of interest from this list, or a WKT POLYGON with longitude before latitude. Stored areas of interest: {aois}
+- "start" and "end" are dates "YYYY-MM-DD" (a date is its whole UTC day) or full UTC times "YYYY-MM-DDTHH:MM:SSZ". For a month, use its first and last day: March 2026 is "2026-03-01" to "2026-03-31". For a year, use "YYYY-01-01" to "YYYY-12-31". These query types never take "as_of".
+- "mode" is an imaging mode such as "IW", "EW", "Stripmap" or "Spotlight". "band" is a band letter: "C", "L", "X", "S" or "P". "polarization" is "HH", "HV", "VH" or "VV", or a list that must all be present. "orbit" is "ascending" or "descending".
+- Put in only the filters the question states.
+- A "match" or "instances" query can carry "filters", applied to the variable named in each filter's "var": {{"type": "spatial", "aoi": "toronto", "var": "?scene"}}, {{"type": "time", "start": "2026-03-01", "end": "2026-03-31", "var": "?scene"}}, {{"type": "range", "parameter": "INCIDENCE_ANGLE", "low": 30, "high": 40, "unit": "deg", "var": "?scene"}}.

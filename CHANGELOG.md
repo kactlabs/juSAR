@@ -41,10 +41,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   under `Event`. It only adds terms. Stores made with juSAR 0.2.0 are on `sar-v2` and move to v3 with
   `jusar.upgrade(kg)`. The v2 module is kept unchanged as `jusar.ontology.SAR_V2`.
 
+- `query(kg, spec)` and `ask(kg, question, llm)` make every SAR operation (`coverage`, `insar_pairs`,
+  `revisit`, `lineage`, `impact`, `event_chains`) callable through query JSON and by an LLM (FR-D6). Other
+  ops go to Juuri's `kg.query()` unchanged. `ask()` adds the SAR ops, the stored AOI names and the filter
+  syntax to Juuri's own query prompt (`jusar/prompts/sar_query.txt`). Bad keys and values raise
+  `juuri.QueryError`.
+- `"filters"` on Juuri `match` and `instances` queries: spatial, time and range filters, applied before
+  the query's `limit`.
+- `register_op()` and `SarOp` add an op to both `query()` and the `ask()` prompt.
+
 ### Changed
 
 - `jusar.SAR` and `jusar.sar_schema()` are now ontology `v3`.
 - The event-report extraction prompt asks for the specific event kind instead of `Event`.
+- The extraction prompt says a product is typed `Product` and points to its kind with `HAS_PRODUCT_TYPE`.
+  It used to list the product types next to "Product", which could lead a model to type an interferogram
+  as `Interferogram`. Juuri then rejects that entity's `DETECTED` and `PROCESSED_WITH` facts.
 - The `RELEASES` note for `v2` lists everything v2 added. It used to name only the FR-B1/FR-B2 terms.
 
 ### Fixed
