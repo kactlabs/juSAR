@@ -23,6 +23,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Scene`, track, mode, temporal baseline in days and seconds, and baselines. `Pairs.unpaired` says why
   a scene could not be paired.
 
+- `lineage(kg, product)` and `impact(kg, item)` walk `DERIVED_FROM` upstream to a product's sources and
+  downstream to every product made from an item (FR-D3). They are Juuri's `root_cause()` and
+  `blast_radius()`. A `Lineage` adds the end entities, every entity reached with its hop count and class,
+  cycle and `max_hops` flags, and `to_context()` for cited prompt text. An unknown name raises
+  `LineageError`.
+
+- `revisit(kg, aoi, ...)` gives the visits over an AOI per track and merged over every track, with the gaps
+  between consecutive visits and their minimum, maximum, median and mean in days and exact seconds
+  (FR-D4). Slices of one pass count as one visit. Scenes with no track count only in the merged series.
+
 ### Fixed
 
 - `contains()` and `within()` returned false for polygons that share an edge with decimal coordinates,

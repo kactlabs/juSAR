@@ -32,13 +32,15 @@ v0.2.0 is early and the API may change. It ships SAR ontology release `v2`. Upgr
 | Numeric parameters | Incidence angle, frequency, wavelength, resolution, pixel spacing, looks, NESZ and baselines with units; `range_filter()` |
 | Coverage | `coverage()` finds the acquisitions over an AOI in a time window, filtered by mode, band, polarization and orbit direction |
 | InSAR pairs | `insar_pairs()` finds pair candidates over an AOI: same track and mode, overlapping footprints, within a temporal and perpendicular baseline |
+| Lineage and impact | `lineage()` walks a product back to its sources and `impact()` forward to every product made from it, over `DERIVED_FROM`, with cited chains |
+| Revisit | `revisit()` gives the visits over an AOI per track and overall, with the gaps between them and their statistics |
 | Reader interface | A new metadata format is one `Reader` subclass. `SceneBuilder` gives every reader the same scene shape |
 | Text extraction | `ingest_text()` extracts facts from papers, mission handbooks and event reports with an LLM and SAR-tuned prompts, checked against the SAR ontology |
 | EO ontology import | `load_turtle()` and `load_shacl()` layer existing OWL/Turtle ontologies and SHACL shapes on top of `sar` |
 
 Not built yet:
 
-- the SAR query operations `lineage()`, `impact()`, `revisit()` and event chains, with spatial, time and range ops inside `query()` and `ask()` (group D);
+- event chains (FR-D5), with spatial, time and range ops inside `query()` and `ask()` (group D);
 - cited answers, grounding checks and the SAR benchmark (group E);
 - reasoner plugins (group F);
 - Turtle/GeoSPARQL and GeoJSON export (group G).
@@ -333,6 +335,48 @@ Which missions pair, on the real vendor and NISAR metadata used for FR-B7:
 | NISAR | no | the UMM-G metadata names no imaging mode |
 
 `pairs.unpaired` gives the reason for each of these scenes, e.g. `"no track recorded"` or `"no mode recorded"`.
+
+## Lineage and impact
+
+`lineage()` walks a product back to what it was made from. `impact()` walks forward from a scene or product to everything made from it. Both follow `DERIVED_FROM`:
+
+```python
+up = js.lineage(kg, "VELOCITY")              # upstream
+up.ends                                      # the sources, e.g. every acquisition behind the product
+up.depths                                    # every entity reached, with its fewest hops
+up.types["IFG_10_11"]                        # 'Interferogram'
+print(up.to_context())                       # one cited block per branch, for an LLM prompt
+
+down = js.impact(kg, "S1A_..._9F3C#acquisition")   # downstream
+down.ends                                    # the final products
+```
+
+- **Built on Juuri:** they are Juuri's `root_cause()` and `blast_radius()` over `DERIVED_FROM`. `up.chains` and `down.chains` are Juuri `Chain`s, with each hop's provenance.
+- **Stated facts only:** they follow stated facts, so the shortcuts that transitive inference adds to `DERIVED_FROM` never appear as extra chains.
+- **Starting point:** a STAC or SAFE scene is a product `<id>` derived from its acquisition `<id>#acquisition`. `impact()` on the acquisition includes the scene's own product. `impact()` on the product starts after it.
+- **Cycles and limits:** a branch that comes back on itself sets `cyclic`, and one that stops at `max_hops` (default 10) sets `truncated`. Neither branch adds to `ends`, and `complete` is false.
+- **Unknown names:** a name the store does not have raises `LineageError`. Juuri itself would return nothing, which hides a typo.
+- **Branch count:** a product with shared ancestors gets one chain per route. A 50-scene SBAS stack with 144 interferograms and one velocity map gives 288 chains back to all 50 sources, in about 1 ms.
+
+## Revisit
+
+`revisit()` gives how often an AOI is imaged, per track and by any pass:
+
+```python
+r = js.revisit(kg, aoi, "2026-01-01", "2026-12-31", mode="IW")
+s = r.tracks["sentinel-1/track/33"]
+s.visits                          # one per pass, sorted by time
+[g.days for g in s.gaps]          # e.g. [12, 12, 24, 12]
+s.median_days, s.max_days         # Decimal('12'), 24
+r.overall.median_seconds          # by any pass, exact; use the *_seconds statistics for sub-daily revisit
+r.untracked, r.untimed            # scenes counted only in `overall`, and scenes with no time
+```
+
+- **Visits:** a visit is one pass: the acquisitions on one track with the same UTC start date. A pass stored as several slices, seconds apart, is one visit.
+- **Gaps:** gaps are between consecutive visits. `days` counts days between UTC dates, as `insar_pairs()` does, so a Sentinel-1 repeat is 12. `seconds` is the exact time between the visits' first starts.
+- **Statistics:** each series has `min_`, `max_`, `median_` and `mean_` for both days and seconds, as exact Decimals, or `None` with fewer than two visits.
+- **Overall:** `overall` merges every track. Acquisitions with no track recorded, such as ICEYE and Umbra STAC Items, count only there, each as its own visit. On the real ICEYE stack used in the tests (site GFH1JM, May 2024), `overall` has 23 visits in about a week: a median gap of 0 days but 5.0 hours, and a longest gap of 19 hours.
+- **Narrowing scenes:** `start`, `end`, `mode`, `band`, `polarization` and `orbit` narrow the acquisitions, as in `coverage()`. Pass `index=` to reuse a `CoverageIndex`.
 
 ## Commercial and new missions
 
