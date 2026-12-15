@@ -39,6 +39,7 @@ v0.2.0 is early and the API may change. It ships SAR ontology release `v2`; the 
 | Cited context | `context()` gives Juuri's retrieved facts as prompt text, citing each scene by ID and UTC acquisition time |
 | Grounding checks | `verify()` adds SAR rules to Juuri's check, so a claim the store's metadata contradicts is flagged with cited evidence |
 | Conflicts | `conflicts()` finds contradicting specs across sources, such as two incidence ranges for one mode, without Juuri's false alarms for equal values written differently |
+| Reasoner plugins | A `Reasoner` subclass returns new facts from the store and ontology; `reason()` adds them under their own provenance tag, all or nothing. Installed packages add reasoners by entry point |
 | Benchmark | `jusar.bench`: 110 gold questions over real Capella, ICEYE, Umbra, NISAR and Sentinel-1 metadata, scored with Juuri's `evaluate()`; `python -m jusar.bench` |
 | Reader interface | A new metadata format is one `Reader` subclass. `SceneBuilder` gives every reader the same scene shape |
 | Text extraction | `ingest_text()` extracts facts from papers, mission handbooks and event reports with an LLM and SAR-tuned prompts, checked against the SAR ontology |
@@ -46,7 +47,7 @@ v0.2.0 is early and the API may change. It ships SAR ontology release `v2`; the 
 
 Not built yet:
 
-- reasoner plugins (group F);
+- marking reasoner facts as Juuri inferred facts (FR-F3);
 - Turtle/GeoSPARQL and GeoJSON export (group G).
 
 See `juSAR-library-requirements.md` for the plan.
@@ -542,6 +543,57 @@ js.query(kg, {"op": "match", "patterns": [{"subject": "?scene", "predicate": "IN
 - **What `ask()` sends:** Juuri's own question-to-query prompt for the store's schema, plus a SAR block inserted before its "Worked examples." section. The block lists the SAR ops, the stored AOI names, the date rules ("March 2026" is `2026-03-01` to `2026-03-31`) and the filter syntax. The block is in `jusar/prompts/sar_query.txt`. If Juuri's prompt changes shape, `ask()` raises `QueryPromptError`, so a prompt without the SAR ops is never sent.
 - **Plugins:** `js.register_op(SarOp(name, keys, run, prompt))` adds an op to both `query()` and the `ask()` prompt, e.g. for a reasoner plugin.
 - **Not tested with a real model yet.** The tests use a fake LLM. They check the prompt and that whatever query comes back runs, but not how well a real model picks the SAR ops.
+
+## Reasoner plugins
+
+A reasoner is your own algorithm as a plugin. It reads the store and the ontology and returns new facts. `js.reason()` adds them under the reasoner's own provenance tag:
+
+```python
+class FloodMapper(js.Reasoner):
+    name = "flood-mapper"
+    version = "1.0"
+
+    def infer(self, kg, ontology):            # ontology is kg.schema, with the SAR module
+        for acq, _, band in kg.find(predicate="IN_BAND", obj="C-band"):
+            product = acq.replace("#acquisition", "#floodmap")
+            yield js.Inference(product, "DETECTED", "flood-2026-03", subject_type="Product", object_type="Flood",
+                               parents=[(acq, "IN_BAND", band)], rule="cband-water", confidence=0.8)
+
+run = js.reason(kg, FloodMapper())
+run.new            # triples that were not in the store before
+run.dropped        # triples of the reasoner's earlier output that this run did not conclude again
+```
+
+- **Provenance tag:** every fact has source `reasoner:<name>` and chunk ID `reasoner:<name>@<version>#<rule>`. So `kg.provenance()`, `js.context()` and `js.conflicts()` show which reasoner, which version and which rule produced it. `kg.remove_source("reasoner:flood-mapper")` removes the output.
+- **Reruns replace:** the reasoner's earlier output is removed before it runs. It never reasons from its own old facts, and a rerun, including one with a new version, replaces them. A fact another source also states stays when the reasoner stops concluding it.
+- **All or nothing:** every fact is checked against the schema the same way the readers check theirs, and every parent must be in the store. If `infer()` raises, returns something that is not an `Inference`, returns a fact that does not fit, or cites a missing parent, nothing is added, the earlier output is kept, and `ReasonerError` says why.
+- **Read only:** `infer()` must not write to the store. If the number of triples changes while it runs, `reason()` raises. It restores the earlier output, but it cannot undo the reasoner's own writes, and the error says so.
+- **Works with everything else:** reasoner facts are ordinary facts, so `event_chains()`, `lineage()`, `query()` and Juuri's own rules (such as transitive `PART_OF`) use them. `register_op()` can expose a reasoner's results as a query op.
+- **`Inference` fields:** `subject`, `predicate`, `obj`, `subject_type`, `object_type`, `parents`, `rule`, `confidence`, `valid_from` and `valid_to`.
+- **Not done yet:** for now `parents` is checked but not stored, and reasoner facts count as stated facts. FR-F3 will make them Juuri inferred facts, so `explain()` shows the parents and `inferred=False` leaves them out.
+
+### Reasoners from other packages
+
+A package that is not part of juSAR, such as a private one, adds reasoners by entry point in the group `jusar.reasoners`. In its `pyproject.toml`:
+
+```toml
+[project.entry-points."jusar.reasoners"]
+flood-mapper = "juuriplus.flood:FloodMapper"
+```
+
+Once that package is installed:
+
+```python
+js.plugins()                          # (Plugin(name='flood-mapper', target='juuriplus.flood:FloodMapper', package='juuriplus'),)
+js.reason(kg, "flood-mapper")         # load, make with no arguments, run
+cls = js.reasoner_class("flood-mapper")
+js.reason(kg, cls(threshold=0.9))     # a reasoner that takes arguments
+js.reasoners()                        # every installed reasoner, loaded, by name
+```
+
+- **Lists without importing:** `plugins()` reads the package metadata only, so listing never runs plugin code.
+- **Names must match:** the entry point's name must equal the class's `name`, because that name is the provenance tag (`reasoner:flood-mapper`).
+- **Nothing is skipped:** a plugin that fails to import, names something that is not a `Reasoner` subclass, has a mismatched name, or is provided by two installed packages raises `ReasonerError` with the target and package. An unknown name raises `KeyError` with the installed names. `reasoners()` raises on the first plugin that cannot load instead of leaving it out.
 
 ## Benchmark
 

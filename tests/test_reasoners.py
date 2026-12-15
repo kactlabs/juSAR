@@ -1,0 +1,195 @@
+"""FR-F1: the Reasoner plugin interface: a store and the ontology in, new facts with their own provenance tag out."""
+from pathlib import Path
+import juuri as jr
+import pytest
+import jusar as js
+FIX = Path(__file__).parent / "fixtures"
+SCENES = ("S1A_IW_GRDH_1SDV_20260301T231233_20260301T231258_063012_07E1A4_9F3C",
+          "S1A_IW_GRDH_1SDV_20260313T231233_20260313T231258_063187_07E7C2_1B2D")
+A1, A2 = (f"{s}#acquisition" for s in SCENES)
+EVENT = "flood-2026-03"
+def store():
+    kg = jr.TripleStore(schema=js.sar_schema())
+    js.ingest_stac(kg, FIX / "stac")
+    return kg
+class FloodMapper(js.Reasoner):
+    """A made-up plugin: every C-band acquisition gets a flood map that detected one event."""
+    name = "flood-mapper"
+    version = "1.0"
+    def __init__(self, only=None):
+        self.only = only
+        self.seen = None
+    def infer(self, kg, ontology):
+        self.seen = ontology
+        for acq, _, band in sorted(kg.find(predicate="IN_BAND")):
+            if band != "C-band" or (self.only and acq not in self.only):
+                continue
+            product = acq.replace("#acquisition", "#floodmap")
+            yield js.Inference(product, "DERIVED_FROM", acq, subject_type="Product",
+                               parents=[(acq, "IN_BAND", band)], rule="cband-water", confidence=0.8)
+            yield js.Inference(product, "DETECTED", EVENT, object_type="Flood",
+                               parents=[(acq, "IN_BAND", band)], rule="cband-water", confidence=0.8)
+def records(kg, *triple):
+    return [r for r in kg.provenance(*triple) if r.source == "reasoner:flood-mapper"]
+def test_facts_get_the_reasoners_provenance_tag():
+    kg = store()
+    run = js.reason(kg, FloodMapper(), timestamp="2026-04-01T00:00:00Z")
+    assert run.reasoner == "flood-mapper" and run.version == "1.0" and run.source == "reasoner:flood-mapper"
+    assert len(run) == 4 and len(run.new) == 4 and run.dropped == ()
+    r = records(kg, f"{SCENES[0]}#floodmap", "DETECTED", EVENT)
+    assert len(r) == 1
+    assert r[0].chunk_id == "reasoner:flood-mapper@1.0#cband-water"
+    assert r[0].confidence == 0.8 and r[0].timestamp == "2026-04-01T00:00:00Z"
+    assert "reasoner:flood-mapper" in kg.sources()
+    assert kg.type_of(EVENT) == "Flood"
+def test_reasoner_gets_the_store_and_ontology():
+    kg = store()
+    mapper = FloodMapper()
+    js.reason(kg, mapper)
+    assert mapper.seen is kg.schema and "sar" in mapper.seen.modules
+def test_output_works_with_sar_operations():
+    kg = store()
+    js.reason(kg, FloodMapper())
+    chains = js.event_chains(kg, kind="Flood")
+    assert [c.event for c in chains] == [EVENT]
+    assert js.lineage(kg, f"{SCENES[0]}#floodmap").ends == (A1,)
+def test_rerun_replaces_earlier_output():
+    kg = store()
+    js.reason(kg, FloodMapper())
+    run = js.reason(kg, FloodMapper(only={A2}))
+    assert run.new == ()
+    assert set(run.dropped) == {(f"{SCENES[0]}#floodmap", "DERIVED_FROM", A1),
+                                (f"{SCENES[0]}#floodmap", "DETECTED", EVENT)}
+    assert not list(kg.find(f"{SCENES[0]}#floodmap"))
+    assert len(records(kg, f"{SCENES[1]}#floodmap", "DETECTED", EVENT)) == 1
+def test_rerun_with_a_new_version_records_it():
+    kg = store()
+    js.reason(kg, FloodMapper())
+    class V2(FloodMapper):
+        version = "2.0"
+    js.reason(kg, V2())
+    r = records(kg, f"{SCENES[0]}#floodmap", "DETECTED", EVENT)
+    assert [x.chunk_id for x in r] == ["reasoner:flood-mapper@2.0#cband-water"]
+def test_facts_another_source_states_are_not_new():
+    kg = store()
+    kg.add(f"{SCENES[0]}#floodmap", "DETECTED", EVENT, subject_type="Product", object_type="Flood",
+           source="report.txt")
+    run = js.reason(kg, FloodMapper(only={A1}))
+    assert (f"{SCENES[0]}#floodmap", "DETECTED", EVENT) not in run.new
+    kg.remove_source("reasoner:flood-mapper")
+    assert list(kg.find(f"{SCENES[0]}#floodmap", "DETECTED", EVENT))     # report.txt still backs it
+def snapshot(kg):
+    return sorted((t, tuple(kg.provenance(*t))) for t in kg.find())
+class Bad(js.Reasoner):
+    name = "bad"
+    version = "1"
+    def __init__(self, make):
+        self.make = make
+    def infer(self, kg, ontology):
+        return self.make(kg)
+@pytest.mark.parametrize("make, message", [
+    (lambda kg: [js.Inference(A1, "IN_MODE", "flood-2026-03", object_type="Flood")], "would not fit"),
+    (lambda kg: [js.Inference(A1, "IN_BAND", "L-band", object_type="LBand", parents=[(A1, "IN_BAND", "X")])],
+     "not in the store"),
+    (lambda kg: [js.Inference(A1, "HAS_POLARIZATION", "VV", parents=[(A1, "HAS_POLARIZATION", "VV")])],
+     "its own parent"),
+    (lambda kg: [(A1, "IN_BAND", "C-band")], "not a jusar.Inference"),
+    (lambda kg: 1 / 0, "ZeroDivisionError"),
+    (lambda kg: [kg.add("x", "PART_OF", "y", subject_type="Platform", object_type="Mission")],
+     "changed the store"),
+])
+def test_failed_runs_leave_the_store_unchanged(make, message):
+    kg = store()
+    js.reason(kg, FloodMapper())
+    before = snapshot(kg)
+    with pytest.raises(js.ReasonerError, match=message) as err:
+        js.reason(kg, Bad(make))
+    assert err.value.reasoner == "bad"
+    if message == "changed the store":
+        # juSAR cannot undo what the plugin wrote itself, and says so; its earlier output is still restored.
+        assert "not undone" in str(err.value)
+        assert records(kg, f"{SCENES[0]}#floodmap", "DETECTED", EVENT)
+    else:
+        assert "store is unchanged" in str(err.value)
+        assert snapshot(kg) == before
+def test_failed_rerun_restores_earlier_output():
+    kg = store()
+    js.reason(kg, FloodMapper(), timestamp="2026-04-01T00:00:00Z")
+    before = snapshot(kg)
+    class Broken(FloodMapper):
+        def infer(self, kg, ontology):
+            yield from super().infer(kg, ontology)
+            raise RuntimeError("model file missing")
+    with pytest.raises(js.ReasonerError, match="model file missing"):
+        js.reason(kg, Broken())
+    assert snapshot(kg) == before
+def test_reasoner_does_not_see_its_own_earlier_output():
+    kg = store()
+    js.reason(kg, FloodMapper())
+    seen = []
+    class Peek(FloodMapper):
+        def infer(self, kg, ontology):
+            seen.extend(kg.find(predicate="DETECTED"))
+            return super().infer(kg, ontology)
+    js.reason(kg, Peek())
+    assert seen == []
+@pytest.mark.parametrize("name, version", [("", "1"), ("has space", "1"), ("a#b", "1"), ("ok", ""),
+                                           ("ok", "1 0"), (3, "1")])
+def test_bad_name_or_version(name, version):
+    class R(js.Reasoner):
+        def infer(self, kg, ontology):
+            return []
+    R.name, R.version = name, version
+    with pytest.raises(ValueError):
+        js.reason(store(), R())
+def test_not_a_reasoner():
+    with pytest.raises(TypeError):
+        js.reason(store(), object())
+def test_base_class_infer_is_abstract():
+    class R(js.Reasoner):
+        name, version = "r", "1"
+    with pytest.raises(js.ReasonerError, match="NotImplementedError"):
+        js.reason(store(), R())
+def test_store_needs_sar_schema():
+    class R(js.Reasoner):
+        name, version = "r", "1"
+        def infer(self, kg, ontology):
+            return []
+    with pytest.raises(js.ReasonerError, match="no SAR schema"):
+        js.reason(jr.TripleStore(), R())
+@pytest.mark.parametrize("kwargs", [dict(subject=""), dict(confidence=1.5), dict(confidence=True),
+                                    dict(rule="two words"), dict(rule="a#b"), dict(parents=[("a", "b")]),
+                                    dict(subject_type="")])
+def test_bad_inference(kwargs):
+    args = dict(subject="a", predicate="PART_OF", obj="b")
+    args.update(kwargs)
+    with pytest.raises(ValueError):
+        js.Inference(**args)
+def test_inference_parents_become_tuples():
+    f = js.Inference("a", "PART_OF", "b", parents=[["a", "PART_OF", "c"]])
+    assert f.parents == (("a", "PART_OF", "c"),) and f.triple == ("a", "PART_OF", "b")
+def test_empty_run():
+    class Nothing(js.Reasoner):
+        name, version = "nothing", "0.1"
+        def infer(self, kg, ontology):
+            return []
+    kg = store()
+    before = snapshot(kg)
+    run = js.reason(kg, Nothing())
+    assert len(run) == 0 and run.new == () and snapshot(kg) == before
+def test_with_juuri_rule_inference_on():
+    # Reasoner facts feed Juuri's own rules (PART_OF is transitive), and a rerun keeps them consistent.
+    class Grouper(js.Reasoner):
+        name, version = "grouper", "1"
+        def __init__(self, group):
+            self.group = group
+        def infer(self, kg, ontology):
+            yield js.Inference("sentinel-1", "PART_OF", self.group, object_type="Mission",
+                               parents=[(A1, "ACQUIRED_BY", "sentinel-1a")])
+    kg = store()
+    kg.set_inference("auto")
+    js.reason(kg, Grouper("copernicus"))
+    assert kg.is_inferred("sentinel-1a", "PART_OF", "copernicus")
+    js.reason(kg, Grouper("esa-missions"))
+    assert not list(kg.find("sentinel-1a", "PART_OF", "copernicus"))
+    assert kg.is_inferred("sentinel-1a", "PART_OF", "esa-missions")

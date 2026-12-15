@@ -8,6 +8,8 @@ from .grounding import Contradiction, SarVerification, check_claim, check_claims
 from .lineage import Lineage, LineageError, impact, lineage
 from .events import Detection, EventChain, EventError, event_chains
 from .pairs import Pair, PairError, Pairs, insar_pairs
+from .reasoners import (Inference, Plugin, Reasoner, ReasonerError, ReasonerRun, plugins, reason,
+                        reasoner_class, reasoners)
 from .queries import QueryPromptError, SarOp, SarResult, ask, query, register_op
 from .revisit import Gap, Revisit, Series, Visit, revisit
 from .extract import ExtractPromptError, TextIngest, ingest_text, sar_llm
@@ -26,6 +28,8 @@ __all__ = ["SAR", "Citer", "cite", "context", "to_context", "CoverageError", "Co
            "Contradiction", "SarVerification", "check_claim", "check_claims", "verify",
            "Dismissed", "SarConflict", "SarConflictReport", "conflicts", "Gap", "Revisit", "Series", "Visit", "revisit",
            "Detection", "EventChain", "EventError", "event_chains",
+           "Inference", "Plugin", "Reasoner", "ReasonerError", "ReasonerRun", "plugins", "reason",
+           "reasoner_class", "reasoners",
            "QueryPromptError", "SarOp", "SarResult", "ask", "query", "register_op", "Area", "GeometryError", "add_aoi", "aoi", "footprint_of", "footprints", "geometry_of",
            "SpatialIndex", "contains", "geometry_for", "intersects", "spatial_filter", "spatial_query", "within",
            "Span", "TimeError", "TimeIndex", "time_filter", "time_query", "times_of",

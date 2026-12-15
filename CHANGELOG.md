@@ -49,6 +49,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `"filters"` on Juuri `match` and `instances` queries: spatial, time and range filters, applied before
   the query's `limit`.
 - `register_op()` and `SarOp` add an op to both `query()` and the `ask()` prompt.
+- The reasoner plugin interface (FR-F1). A `Reasoner` subclass with a `name` and `version` implements
+  `infer(kg, ontology)` and returns `Inference` objects: a triple with types, the parent triples it came
+  from, the rule, confidence and validity dates. `reason(kg, reasoner)` adds them under the source
+  `reasoner:<name>` and chunk ID `reasoner:<name>@<version>#<rule>`, replacing the reasoner's earlier
+  output. It is all or nothing. If `infer()` fails, returns a fact that does not fit the schema, or cites
+  a parent that is not in the store, `ReasonerError` is raised and the earlier output is kept. A reasoner
+  that writes to the store itself is also reported. `ReasonerRun` lists the facts, the new triples, and
+  the earlier triples the run no longer concludes.
+- Reasoner plugins load by entry point (FR-F2). An installed package lists its `Reasoner` classes under
+  the entry point group `jusar.reasoners`. `plugins()` lists them without importing them,
+  `reasoner_class(name)` loads one, `reasoners()` loads all, and `reason(kg, "name")` runs one by name.
+  The entry point name must equal the class's `name`. A plugin that fails to import, is not a `Reasoner`,
+  has a mismatched name, or is provided by two packages raises `ReasonerError`; none is skipped.
 - `jusar.bench`, a SAR gold question set and retrieval benchmark (FR-E4). The package ships a corpus of
   real metadata: Capella, ICEYE and Umbra STAC Items (CC BY 4.0), NISAR UMM-G granules and one
   Sentinel-1 SAFE product, 39 scenes and 672 facts, with sources and attribution in `corpus/sources.json`.
