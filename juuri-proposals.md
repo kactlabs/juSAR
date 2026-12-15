@@ -118,3 +118,43 @@ To keep this safe, put a triple's records behind one small class, say `Records`,
 ### What juSAR does until then
 
 Nothing changes in juSAR's code. Every scene still cites the shared facts it states. Large archives therefore ingest slowly, and the README says so under Re-ingest. Once a Juuri release has this fix, juSAR can raise its pin from `juuri>=0.5.0,<0.6` and update that section.
+
+## 2. Let outside reasoners add inferred facts, and keep them across rebuilds
+
+**Status:** proposed. **Affects:** `TripleStore` inference (`_reinfer()`, `_rebuild()`, `_clear_inferred()`), `juuri.infer`, `explain()`.
+
+### Problem
+
+juSAR's FR-F3 needs a plugin's conclusions to be Juuri inferred facts, so that `explain()` shows how each was reached and `inferred=False` leaves them out. Juuri 0.5.0 has no public way to do that:
+
+- **No way in:** `add()` always makes a stated record. The only code that makes inferred records and derivations is the rule engine, `juuri.infer.Reasoner.emit()` (`infer.py` 161), which only runs the four schema rules.
+- **No way to survive a rebuild:** every rebuild drops all inferred facts and recomputes only the schema rules. That covers `_rebuild()` (`store.py` 436, used by `remove_source()`, `merge()`, `rename_class()` and others), `_clear_inferred()` (1518) and `_reinfer()` (1530, used by `infer()` and `set_inference()`). A plugin's facts vanish on the next re-ingest of any scene, and Juuri cannot recompute them.
+
+### What juSAR does until then
+
+`jusar/_inferred.py` writes the plugin's facts the way `emit()` does: it appends an inferred `Provenance` record that keeps the reasoner's source and chunk ID, and adds a `Derivation` whose `rule` is `reasoner:<name>@<version>#<rule>`. It then calls `_run_rules([tid])` in auto mode or sets `_inference_stale` in manual mode. It checks for every private attribute it uses and raises `InternalsError` if one is missing.
+
+juSAR also keeps a per-store registry of the reasoners that ran. `stale_reasoners(kg)` tells the user when a rebuild has dropped their facts, and `rerun(kg)` runs them again. When one reasoner is rerun, juSAR rebuilds the whole inferred layer, because Juuri cannot remove one inferred triple without a rebuild.
+
+An inferred fact may only link entities that a stated fact mentions. `save()` writes the type and vector of every entity, but not inferred triples (`persist.py` 62 to 64). `load()` then rejects a type or vector for an entity that is in no fact (`persist.py` 282 to 288). An entity that only a plugin's facts mention therefore makes the saved store unloadable. Juuri's own rules never create entities, so they never hit this.
+
+### Proposed change
+
+1. **`add_inferred()`**, a public `TripleStore.add_inferred(subject, predicate, obj, rule, parents, source=None, chunk_id=None, confidence=None, valid_from=None, valid_to=None)`. It runs the schema check and makes an inferred record that keeps `source` and `chunk_id`. It adds a `Derivation(rule, predicate, parents)`, and raises if a parent is not in the store. Then it fires the schema rules on the new triple as `add()` does. `Explanation.reason()` already prints an unknown rule name as is.
+2. **Rule providers**, through `TripleStore.add_rule_provider(name, provider)` and `remove_rule_provider(name)`. `provider(store)` returns the facts for `add_inferred()`. `_reinfer()` would run the schema rules, then each provider in order with the schema rules firing on its output, so every rebuild brings plugin facts back. The providers are code, so `save()` does not store them; after `load()` the caller registers them again.
+3. **Removing one provider's facts**, through `remove_rule_provider()` or a `drop_inferred(rule_prefix=...)`. It would drop only the facts whose every derivation comes from that provider, without a full rebuild.
+4. **Optional: entities only inferred facts mention.** `save()` could skip types and vectors of entities that are in no stated fact, so `load()` accepts the file. Without this change, the rule that an inferred fact links known entities stays.
+
+### Compatibility
+
+- Stores, saved files and the four schema rules behave as in 0.5.0 when no provider is registered and `add_inferred()` is not called.
+- `Provenance` keeps its fields; inferred records may now carry a `source` and `chunk_id`. Code that assumes an inferred record has `source=None` would need checking. `sources()` already lists any record's source.
+
+### Tests to add in Juuri
+
+- `add_inferred()` facts are `is_inferred()`, are left out by `find(inferred=False)`, are not saved, and are explained with their rule and parents.
+- A registered provider's facts come back after `remove_source()`, `merge()`, `infer()` and `set_inference("auto")`, and the schema rules chain on them.
+- Removing a provider drops only its facts and leaves the schema rules' output.
+- Optional: a store whose inferred facts mention a new entity saves and loads.
+
+Once Juuri has 1 and 2, juSAR would register each reasoner as a provider, and could then drop `_inferred.py`, the registry, `stale_reasoners()` and most of `rerun()`.

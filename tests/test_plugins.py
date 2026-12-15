@@ -15,8 +15,8 @@ class FloodMapper(js.Reasoner):
         self.threshold = threshold
     def infer(self, kg, ontology):
         for acq, _, band in sorted(kg.find(predicate="IN_BAND", obj="C-band")):
-            yield js.Inference(acq.replace("#acquisition", "#floodmap"), "DETECTED", "flood-2026-03",
-                               subject_type="Product", object_type="Flood", parents=[(acq, "IN_BAND", band)],
+            product = acq.replace("#acquisition", "#floodmap")
+            yield js.Inference(product, "DETECTED", "flood-2026-03", parents=[(product, "DERIVED_FROM", acq)],
                                rule="water", confidence=self.threshold)
 class Misnamed(FloodMapper):
     name = "something-else"
@@ -45,6 +45,9 @@ def site(tmp_path, monkeypatch):
 def store():
     kg = jr.TripleStore(schema=js.sar_schema())
     js.ingest_stac(kg, FIX / "stac")
+    for acq in sorted({t[0] for t in kg.find(predicate="IN_BAND")}):
+        kg.add(acq.replace("#acquisition", "#floodmap"), "DERIVED_FROM", acq, subject_type="Product", source="log")
+    kg.add("report-map", "DETECTED", "flood-2026-03", subject_type="Product", object_type="Flood", source="report")
     return kg
 def test_plugins_lists_without_importing(site):
     install(site, "juuriplus", "jp_list", [("flood-mapper", "FloodMapper")])
@@ -64,7 +67,8 @@ def test_reasoner_class_for_arguments(site):
     assert issubclass(cls, js.Reasoner) and cls.__module__ == "jp_args"
     kg = store()
     js.reason(kg, cls(threshold=0.9))
-    assert {r.confidence for t in kg.find(predicate="DETECTED") for r in kg.provenance(*t)} == {0.9}
+    assert {r.confidence for t in kg.find(predicate="DETECTED") if kg.is_inferred(*t)
+            for r in kg.provenance(*t)} == {0.9}
     with pytest.raises(js.ReasonerError, match="NeedsArgs\\(\\) raised TypeError.*reasoner_class"):
         js.reason(kg, "needs-args")
 def test_reasoners_loads_all(site):

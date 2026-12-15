@@ -50,8 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the query's `limit`.
 - `register_op()` and `SarOp` add an op to both `query()` and the `ask()` prompt.
 - The reasoner plugin interface (FR-F1). A `Reasoner` subclass with a `name` and `version` implements
-  `infer(kg, ontology)` and returns `Inference` objects: a triple with types, the parent triples it came
-  from, the rule, confidence and validity dates. `reason(kg, reasoner)` adds them under the source
+  `infer(kg, ontology)` and returns `Inference` objects: a triple, the parent triples it came from, the
+  rule, confidence and validity dates. `reason(kg, reasoner)` adds them under the source
   `reasoner:<name>` and chunk ID `reasoner:<name>@<version>#<rule>`, replacing the reasoner's earlier
   output. It is all or nothing. If `infer()` fails, returns a fact that does not fit the schema, or cites
   a parent that is not in the store, `ReasonerError` is raised and the earlier output is kept. A reasoner
@@ -62,6 +62,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `reasoner_class(name)` loads one, `reasoners()` loads all, and `reason(kg, "name")` runs one by name.
   The entry point name must equal the class's `name`. A plugin that fails to import, is not a `Reasoner`,
   has a mismatched name, or is provided by two packages raises `ReasonerError`; none is skipped.
+- Reasoner facts are Juuri inferred facts (FR-F3). `kg.is_inferred()` is true for them, `inferred=False`
+  leaves them out, and `kg.explain()` shows the rule (`reasoner:<name>@<version>#<rule>`) and the
+  parents down to stated facts, also through Juuri's own rules and other reasoners. Every `Inference`
+  must name its parents and may only link entities a stated fact mentions, because Juuri cannot save
+  the type or vector of an entity that only inferred facts mention. Juuri drops inferred facts whenever
+  it rebuilds them (`remove_source()`, so re-ingest, `merge()`, `infer()`, `set_inference()` and others)
+  and never saves them. `stale_reasoners(kg)` says when a reasoner's facts are gone, `rerun(kg)` runs
+  every reasoner again in order, `reasoner_runs(kg)` gives the last runs, and
+  `remove_reasoner(kg, name)` removes one reasoner's facts. Juuri has no public API for this yet, so
+  `jusar/_inferred.py` uses Juuri internals and raises `InternalsError` if they change (see
+  `juuri-proposals.md`, proposal 2).
 - `jusar.bench`, a SAR gold question set and retrieval benchmark (FR-E4). The package ships a corpus of
   real metadata: Capella, ICEYE and Umbra STAC Items (CC BY 4.0), NISAR UMM-G granules and one
   Sentinel-1 SAFE product, 39 scenes and 672 facts, with sources and attribution in `corpus/sources.json`.
@@ -90,6 +101,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `cite()` and `context()` cite a reasoner's inferred fact as `inferred: reasoner:<name>@<version>#<rule>`
+  instead of `inferred`. Facts from Juuri's own rules are still cited as `inferred`.
 - `jusar.SAR` and `jusar.sar_schema()` are now ontology `v3`.
 - The event-report extraction prompt asks for the specific event kind instead of `Event`.
 - The extraction prompt says a product is typed `Product` and points to its kind with `HAS_PRODUCT_TYPE`.

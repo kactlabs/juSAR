@@ -1,4 +1,4 @@
-"""The reasoner plugin interface (FR-F1): new facts from your own algorithm, with their own provenance tag.
+"""Reasoner plugins (FR-F1 to FR-F3): new facts from your own algorithm, as tagged Juuri inferred facts.
 
     class CoherenceReasoner(jusar.Reasoner):
         name = "coherence"
@@ -18,6 +18,21 @@ reason() does that, under the source "reasoner:<name>" with the chunk ID
 "reasoner:<name>@<version>#<rule>", so every fact says which reasoner, which
 version and which of its rules produced it.
 
+The facts are Juuri inferred facts (FR-F3): kg.find(..., inferred=False) leaves
+them out, kg.is_inferred() is true for them, and kg.explain() shows the rule
+("reasoner:<name>@<version>#<rule>") and the parents, down to stated facts.
+Every Inference must name its parents, and, as with Juuri's own rules, may only
+link entities that some stated fact mentions: Juuri keeps no type or vector for
+an entity only inferred facts mention, so a saved store could not be loaded.
+A fact some source also states stays stated and only gains the derivation.
+
+Like Juuri's own inferred facts, they are not saved, and Juuri drops them
+whenever it rebuilds its inferred facts: remove_source() (so re-ingest),
+merge(), rename_class(), infer(), set_inference() and drop_inferred() do.
+juSAR remembers which reasoners ran on each store object: stale_reasoners(kg)
+says when their facts are gone or rest on facts that are gone, and rerun(kg)
+concludes them again. remove_reasoner(kg, name) removes a reasoner's facts.
+
 reason() is all or nothing. The reasoner's earlier output is removed before it
 runs, so it never reasons from its own old facts and a rerun replaces them.
 Every fact is then checked against the schema, and every parent must be in the
@@ -26,16 +41,33 @@ parent, the earlier output is put back, nothing is added, and ReasonerError
 says why. A reasoner that writes to the store itself also raises
 ReasonerError; its earlier output is put back, but juSAR cannot undo the
 writes, and the error says so. (Only a change in the number of triples is
-detected.) kg.remove_source("reasoner:<name>") removes the output.
+detected.)
+
+Plugins (FR-F2): an installed package makes its reasoners available by entry
+point, so they need not be in this repository. In the plugin's pyproject.toml:
+
+    [project.entry-points."jusar.reasoners"]
+    flood-mapper = "juuriplus.flood:FloodMapper"
+
+The entry point's name must equal the class's `name`, so the provenance tag is
+the name it was loaded by. plugins() lists them without importing anything,
+reasoner_class(name) loads one, reasoners() loads all, and
+reason(kg, "flood-mapper") runs one by name.
+
+Adding inferred facts needs Juuri internals; jusar._inferred is the only module
+that touches them.
 """
 
 import re
+import weakref
+from datetime import datetime, timezone
 from dataclasses import dataclass, field
 from importlib import metadata
 from typing import Any, ClassVar, Dict, Iterable, List, Optional, Sequence, Tuple, Type, Union
 
-from juuri import Provenance, Schema, TripleStore
+from juuri import Schema, TripleStore
 
+from . import _inferred
 from .readers.common import Fact, check_schema, plan
 
 Triple = Tuple[str, str, str]
@@ -157,30 +189,6 @@ def _chunk(reasoner: Reasoner, rule: Optional[str]) -> str:
     return f"{base}#{rule}" if rule else base
 
 
-def _output(kg: TripleStore, source: str) -> List[Tuple[Triple, Optional[str], Optional[str], List[Provenance]]]:
-    """Every triple with a record from `source`: the triple, its types and those records."""
-    if source not in kg.sources():
-        return []
-    out = []
-    for s, p, o in kg.find(inferred=False):
-        records = [r for r in kg.provenance(s, p, o) if r.source == source]
-        if records:
-            out.append(((s, p, o), kg.type_of(s), kg.type_of(o), records))
-    return out
-
-
-def _restore(kg: TripleStore, source: str, old: Sequence[Tuple[Triple, Optional[str], Optional[str],
-                                                                 List[Provenance]]]) -> None:
-    """Put the store's `source` facts back as they were."""
-    if source in kg.sources():
-        kg.remove_source(source)
-    for (s, p, o), st, ot, records in old:
-        for r in records:
-            kg.add(s, p, o, subject_type=st, object_type=ot, source=r.source, chunk_id=r.chunk_id,
-                   confidence=r.confidence, timestamp=r.timestamp, valid_from=r.valid_from, valid_to=r.valid_to,
-                   repair=r.repair)
-
-
 def _has(kg: TripleStore, triple: Sequence[str]) -> bool:
     s, p, o = (kg.canonical(triple[0]), triple[1], kg.canonical(triple[2]))
     return any(True for _ in kg.find(s, p, o))
@@ -243,13 +251,41 @@ def reasoners() -> Dict[str, Type[Reasoner]]:
     return {name: reasoner_class(name) for name in sorted({p.name for p in plugins()})}
 
 
-def reason(kg: TripleStore, reasoner: Union[Reasoner, str], timestamp: Optional[str] = None) -> ReasonerRun:
-    """Run `reasoner` on the store and add its facts under source "reasoner:<name>". All or nothing.
+@dataclass
+class _Entry:
+    """A reasoner that ran on a store, with what it concluded (so the facts can be put back after a clear)."""
 
-    kg: a store made with jusar.sar_schema(). reasoner: a Reasoner, or the name of an installed plugin,
-    which is made with no arguments. timestamp: the provenance time (default now, UTC).
-    Raises ReasonerError if the run cannot be added: nothing is added and the earlier output is kept.
-    """
+    reasoner: Reasoner
+    run: ReasonerRun
+    chunks: Tuple[str, ...]
+    timestamp: Optional[str]
+
+
+_RUNS: "weakref.WeakKeyDictionary[TripleStore, Dict[str, _Entry]]" = weakref.WeakKeyDictionary()
+
+
+def _stated_entity(kg: TripleStore, name: str) -> bool:
+    name = kg.canonical(name)
+    return any(True for _ in kg.find(name, inferred=False)) or any(True for _ in kg.find(obj=name, inferred=False))
+
+
+def _insert(kg: TripleStore, entry: _Entry) -> None:
+    """Add an entry's facts as inferred facts. Facts whose parents or entities are gone are left out."""
+    for fact, chunk in zip(entry.run.facts, entry.chunks):
+        if all(_has(kg, parent) for parent in fact.parents) and all(
+                _stated_entity(kg, e) for e in (fact.subject, fact.obj)):
+            _inferred.add(kg, fact.triple, fact.parents, chunk, entry.run.source, chunk, fact.confidence,
+                          entry.timestamp, fact.valid_from, fact.valid_to)
+
+
+def _relayer(kg: TripleStore, entries: Sequence[_Entry]) -> None:
+    """Drop every inferred fact, let Juuri redo its rules, then add the entries' facts again in order."""
+    _inferred.clear(kg)
+    for entry in entries:
+        _insert(kg, entry)
+
+
+def _instance(reasoner: Union[Reasoner, str]) -> Reasoner:
     if isinstance(reasoner, str):
         cls = reasoner_class(reasoner)
         try:
@@ -258,16 +294,31 @@ def reason(kg: TripleStore, reasoner: Union[Reasoner, str], timestamp: Optional[
             raise ReasonerError(cls.name, f"{cls.__name__}() raised {type(exc).__name__}: {exc}; load it with "
                                           "reasoner_class() and pass an instance") from exc
     _check_reasoner(reasoner)
+    return reasoner
+
+
+def reason(kg: TripleStore, reasoner: Union[Reasoner, str], timestamp: Optional[str] = None) -> ReasonerRun:
+    """Run `reasoner` on the store and add its facts as Juuri inferred facts tagged "reasoner:<name>".
+
+    kg: a store made with jusar.sar_schema(). reasoner: a Reasoner, or the name of an installed plugin,
+    which is made with no arguments. timestamp: the provenance time (default now, UTC).
+    All or nothing: raises ReasonerError if the run cannot be added; nothing is added and the earlier
+    output is kept.
+    """
+    reasoner = _instance(reasoner)
     name, source = reasoner.name, reasoner.source
     check_schema(kg, [], lambda where, why: ReasonerError(name, why))
-    old = _output(kg, source)
-    before = {triple for triple, *_ in old}
-    if old:
-        kg.remove_source(source)
+    _inferred.check(kg)
+    runs = _RUNS.setdefault(kg, {})
+    old = runs.get(name)
+    before = {(kg.canonical(f.subject), f.predicate, kg.canonical(f.obj)) for f in old.run.facts} if old else set()
+    if old is not None:
+        _relayer(kg, [e for n, e in runs.items() if n != name])    # the reasoner must not see its own old facts
 
     def fail(reason: str, cause: Optional[BaseException] = None, outcome: str = "the store is unchanged"
              ) -> ReasonerError:
-        _restore(kg, source, old)
+        if old is not None:
+            _relayer(kg, list(runs.values()))
         error = ReasonerError(name, f"{reason}; {outcome}")
         error.__cause__ = cause
         return error
@@ -289,8 +340,16 @@ def reason(kg: TripleStore, reasoner: Union[Reasoner, str], timestamp: Optional[
         missing = [p for p in fact.parents if not _has(kg, p)]
         if missing:
             raise fail(f"{fact.triple} cites parents that are not in the store: {missing}")
-    planned: List[Fact] = [(f.subject, f.predicate, f.obj, f.subject_type, f.object_type, _chunk(reasoner, f.rule))
-                           for f in facts]
+        if not fact.parents:
+            raise fail(f"{fact.triple} has no parents; an inferred fact must say what it was concluded from")
+        unknown = [e for e in (fact.subject, fact.obj) if not _stated_entity(kg, e)]
+        if unknown:
+            raise fail(f"{fact.triple} names {unknown}, which no stated fact mentions. An inferred fact links "
+                       "entities the store has: Juuri cannot save the type or vector of an entity only inferred "
+                       "facts mention. Add new entities as stated facts first (kg.add(..., source=...))")
+    chunks = tuple(_chunk(reasoner, f.rule) for f in facts)
+    planned: List[Fact] = [(f.subject, f.predicate, f.obj, f.subject_type, f.object_type, c)
+                           for f, c in zip(facts, chunks)]
     try:
         plan(kg, [(source, planned)], replace=False, on_error="raise",
              error=lambda where, why: ReasonerError(name, why))
@@ -299,16 +358,84 @@ def reason(kg: TripleStore, reasoner: Union[Reasoner, str], timestamp: Optional[
 
     new: Dict[Triple, None] = {}
     concluded = set()
-    for fact, (s, p, o, st, ot, chunk) in zip(facts, planned):
-        triple = (kg.canonical(s), p, kg.canonical(o))
+    for fact in facts:
+        triple = (kg.canonical(fact.subject), fact.predicate, kg.canonical(fact.obj))
         if triple not in before and not _has(kg, triple):
             new[triple] = None
-        kg.add(s, p, o, subject_type=st, object_type=ot, source=source, chunk_id=chunk, confidence=fact.confidence,
-               timestamp=timestamp, valid_from=fact.valid_from, valid_to=fact.valid_to)
         concluded.add(triple)
     dropped = tuple(t for t in sorted(before) if t not in concluded)
-    return ReasonerRun(name, reasoner.version, source, tuple(facts), tuple(new), dropped)
+    run = ReasonerRun(name, reasoner.version, source, tuple(facts), tuple(new), dropped)
+    entry = _Entry(reasoner, run, chunks, timestamp or datetime.now(timezone.utc).isoformat())
+    runs[name] = entry                              # a rerun keeps its place in the order
+    if old is None:
+        _insert(kg, entry)
+    else:
+        _relayer(kg, list(runs.values()))           # reasoners after it may build on its new facts
+    return run
+
+
+def reasoner_runs(kg: TripleStore) -> Dict[str, ReasonerRun]:
+    """The reasoners that ran on this store object, in the order they first ran, with their last run."""
+    return {n: e.run for n, e in _RUNS.get(kg, {}).items()}
+
+
+def stale_reasoners(kg: TripleStore) -> Dict[str, str]:
+    """Reasoners whose facts are no longer all in the store, or rest on facts that are gone, with why.
+
+    Juuri drops every inferred fact when it rebuilds them: remove_source() (and so re-ingest), merge(),
+    rename_class(), infer(), set_inference() and drop_inferred() do. A saved store keeps none of them.
+    Run rerun(kg) to conclude them again.
+    """
+    out = {}
+    for name, entry in _RUNS.get(kg, {}).items():
+        gone = [f.triple for f in entry.run.facts if not _has(kg, f.triple)]
+        orphaned = [f.triple for f in entry.run.facts if not all(_has(kg, p) for p in f.parents)]
+        if gone or orphaned:
+            parts = []
+            if gone:
+                parts.append(f"{len(gone)} of its {len(entry.run.facts)} facts are no longer in the store")
+            if orphaned:
+                parts.append(f"{len(orphaned)} rest on facts that are gone")
+            out[name] = "; ".join(parts)
+    return out
+
+
+def rerun(kg: TripleStore, timestamp: Optional[str] = None) -> Tuple[ReasonerRun, ...]:
+    """Run every reasoner that ran on this store again, in the order they first ran. All or nothing.
+
+    Use it after the data changed or Juuri dropped the inferred facts (see stale_reasoners()).
+    If one fails, the earlier outputs are put back (those whose parents still hold) and ReasonerError is raised.
+    """
+    runs = _RUNS.get(kg, {})
+    entries = list(runs.values())
+    if not entries:
+        return ()
+    _inferred.check(kg)
+    saved = dict(runs)
+    runs.clear()
+    _relayer(kg, [])
+    done = []
+    try:
+        for entry in entries:
+            done.append(reason(kg, entry.reasoner, timestamp=timestamp))
+    except ReasonerError as exc:
+        runs.clear()
+        runs.update(saved)
+        _relayer(kg, entries)
+        raise ReasonerError(exc.reasoner, f"rerun stopped: {exc.reason}. Every reasoner's earlier output is put "
+                                          "back where its parents still hold") from exc
+    return tuple(done)
+
+
+def remove_reasoner(kg: TripleStore, name: str) -> int:
+    """Remove a reasoner's facts from the store and forget it. Returns how many facts it had concluded."""
+    runs = _RUNS.get(kg, {})
+    if name not in runs:
+        raise KeyError(f"reasoner '{name}' has not run on this store; ran: {list(runs)}")
+    entry = runs.pop(name)
+    _relayer(kg, list(runs.values()))
+    return len(entry.run.facts)
 
 
 __all__ = ["GROUP", "PREFIX", "Inference", "Plugin", "Reasoner", "ReasonerError", "ReasonerRun", "plugins",
-           "reason", "reasoner_class", "reasoners"]
+           "reason", "reasoner_class", "reasoner_runs", "reasoners", "remove_reasoner", "rerun", "stale_reasoners"]

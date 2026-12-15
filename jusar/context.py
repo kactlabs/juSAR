@@ -52,7 +52,8 @@ class Citer:
     def cite(self, record: Provenance) -> str:
         """The citation for one provenance record."""
         if record.inferred:
-            return "inferred"
+            # A reasoner's fact (FR-F3) names the reasoner, version and rule; Juuri's own rules carry no source.
+            return f"inferred: {record.chunk_id}" if record.chunk_id else "inferred"
         source = record.source
         when = self._scene_time(source) if source else None
         if when is None:

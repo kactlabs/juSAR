@@ -39,7 +39,7 @@ v0.2.0 is early and the API may change. It ships SAR ontology release `v2`; the 
 | Cited context | `context()` gives Juuri's retrieved facts as prompt text, citing each scene by ID and UTC acquisition time |
 | Grounding checks | `verify()` adds SAR rules to Juuri's check, so a claim the store's metadata contradicts is flagged with cited evidence |
 | Conflicts | `conflicts()` finds contradicting specs across sources, such as two incidence ranges for one mode, without Juuri's false alarms for equal values written differently |
-| Reasoner plugins | A `Reasoner` subclass returns new facts from the store and ontology; `reason()` adds them under their own provenance tag, all or nothing. Installed packages add reasoners by entry point |
+| Reasoner plugins | A `Reasoner` subclass returns new facts from the store and ontology; `reason()` adds them as Juuri inferred facts under their own provenance tag, all or nothing, so `explain()` shows how each was reached and `inferred=False` leaves them out. Installed packages add reasoners by entry point |
 | Benchmark | `jusar.bench`: 110 gold questions over real Capella, ICEYE, Umbra, NISAR and Sentinel-1 metadata, scored with Juuri's `evaluate()`; `python -m jusar.bench` |
 | Reader interface | A new metadata format is one `Reader` subclass. `SceneBuilder` gives every reader the same scene shape |
 | Text extraction | `ingest_text()` extracts facts from papers, mission handbooks and event reports with an LLM and SAR-tuned prompts, checked against the SAR ontology |
@@ -47,7 +47,6 @@ v0.2.0 is early and the API may change. It ships SAR ontology release `v2`; the 
 
 Not built yet:
 
-- marking reasoner facts as Juuri inferred facts (FR-F3);
 - Turtle/GeoSPARQL and GeoJSON export (group G).
 
 See `juSAR-library-requirements.md` for the plan.
@@ -546,7 +545,7 @@ js.query(kg, {"op": "match", "patterns": [{"subject": "?scene", "predicate": "IN
 
 ## Reasoner plugins
 
-A reasoner is your own algorithm as a plugin. It reads the store and the ontology and returns new facts. `js.reason()` adds them under the reasoner's own provenance tag:
+A reasoner is your own algorithm as a plugin. It reads the store and the ontology and returns new facts. `js.reason()` adds them as Juuri inferred facts tagged with the reasoner's name:
 
 ```python
 class FloodMapper(js.Reasoner):
@@ -554,23 +553,49 @@ class FloodMapper(js.Reasoner):
     version = "1.0"
 
     def infer(self, kg, ontology):            # ontology is kg.schema, with the SAR module
-        for acq, _, band in kg.find(predicate="IN_BAND", obj="C-band"):
-            product = acq.replace("#acquisition", "#floodmap")
-            yield js.Inference(product, "DETECTED", "flood-2026-03", subject_type="Product", object_type="Flood",
-                               parents=[(acq, "IN_BAND", band)], rule="cband-water", confidence=0.8)
+        for product, _, acq in kg.find(predicate="DERIVED_FROM", inferred=False):
+            if product.endswith("#floodmap") and list(kg.find(acq, "IN_BAND", "C-band")):
+                yield js.Inference(product, "DETECTED", "flood-2026-03",
+                                   parents=[(product, "DERIVED_FROM", acq), (acq, "IN_BAND", "C-band")],
+                                   rule="cband-water", confidence=0.8)
 
 run = js.reason(kg, FloodMapper())
 run.new            # triples that were not in the store before
 run.dropped        # triples of the reasoner's earlier output that this run did not conclude again
+
+product = "S1A_..._9F3C#floodmap"          # stated earlier: product DERIVED_FROM acquisition [processing.log]
+print(kg.explain(product, "DETECTED", "flood-2026-03").to_context())
+```
+```
+- S1A_..._9F3C#floodmap DETECTED flood-2026-03 [inferred: reasoner:flood-mapper@1.0#cband-water]
+  - S1A_..._9F3C#floodmap DERIVED_FROM S1A_..._9F3C#acquisition [processing.log]
+  - S1A_..._9F3C#acquisition IN_BAND C-band [stac/sentinel-1-grd/S1A_..._9F3C.json#S1A_..._9F3C]
 ```
 
-- **Provenance tag:** every fact has source `reasoner:<name>` and chunk ID `reasoner:<name>@<version>#<rule>`. So `kg.provenance()`, `js.context()` and `js.conflicts()` show which reasoner, which version and which rule produced it. `kg.remove_source("reasoner:flood-mapper")` removes the output.
-- **Reruns replace:** the reasoner's earlier output is removed before it runs. It never reasons from its own old facts, and a rerun, including one with a new version, replaces them. A fact another source also states stays when the reasoner stops concluding it.
-- **All or nothing:** every fact is checked against the schema the same way the readers check theirs, and every parent must be in the store. If `infer()` raises, returns something that is not an `Inference`, returns a fact that does not fit, or cites a missing parent, nothing is added, the earlier output is kept, and `ReasonerError` says why.
+- **Inferred facts:** `kg.is_inferred()` is true for them, `kg.find(..., inferred=False)` leaves them out, and `kg.explain()` shows the rule and the parents, down to the stated facts and their sources. The rule is named `reasoner:<name>@<version>#<rule>`. Juuri's own rules (such as transitive `PART_OF`) build on reasoner facts, and `explain()` follows both kinds.
+- **Provenance tag:** each fact's record has source `reasoner:<name>` and chunk ID `reasoner:<name>@<version>#<rule>`, with `inferred=True`. `js.context()` cites it as `inferred: reasoner:flood-mapper@1.0#cband-water`. A fact some source also states stays stated, as with Juuri's rules, and only gains the derivation.
+- **Parents are required:** every `Inference` names the stored facts it was concluded from.
+- **Known entities only:** an inferred fact may only link entities that some stated fact mentions, as with Juuri's rules. Juuri keeps no type or vector for an entity that only inferred facts mention, and a saved store with one cannot be loaded. If your algorithm finds a new event or product, add it as a stated fact first (`kg.add(..., source="flood-mapper-output")`), then let the reasoner link it.
+- **SAR operations read stated facts:** `coverage()`, `event_chains()`, `lineage()`, `verify()` and the other SAR operations read stated facts only, like Juuri's traversals (`root_cause()`, `paths()`). So they do not see reasoner facts. `kg.find()`, `kg.query()`, `kg.retrieve()` and `js.context()` do.
+- **Reruns replace:** the reasoner's earlier output is removed before it runs, so it never reasons from its own old facts, and a rerun (also with a new version) replaces them. Other reasoners' facts stay, and those built on the replaced output are concluded again in order.
+- **All or nothing:** every fact is checked against the schema the same way the readers check theirs, and every parent must be in the store. If `infer()` raises, returns something that is not an `Inference`, returns a fact that does not fit, or cites a missing parent or unknown entity, nothing is added, the earlier output is kept, and `ReasonerError` says why.
 - **Read only:** `infer()` must not write to the store. If the number of triples changes while it runs, `reason()` raises. It restores the earlier output, but it cannot undo the reasoner's own writes, and the error says so.
-- **Works with everything else:** reasoner facts are ordinary facts, so `event_chains()`, `lineage()`, `query()` and Juuri's own rules (such as transitive `PART_OF`) use them. `register_op()` can expose a reasoner's results as a query op.
-- **`Inference` fields:** `subject`, `predicate`, `obj`, `subject_type`, `object_type`, `parents`, `rule`, `confidence`, `valid_from` and `valid_to`.
-- **Not done yet:** for now `parents` is checked but not stored, and reasoner facts count as stated facts. FR-F3 will make them Juuri inferred facts, so `explain()` shows the parents and `inferred=False` leaves them out.
+- **`Inference` fields:** `subject`, `predicate`, `obj`, `subject_type`, `object_type`, `parents`, `rule`, `confidence`, `valid_from` and `valid_to`. Types, if given, must match the store's.
+
+### When reasoner facts disappear
+
+Juuri treats inferred facts as rebuildable. It never saves them, and it drops all of them when it rebuilds its own: `remove_source()` (so every re-ingest), `merge()`, `rename_class()`, `infer()`, `set_inference()` and `drop_inferred()` all do. Juuri recomputes its own rules afterwards, but it cannot rerun yours. juSAR remembers which reasoners ran on each store object:
+
+```python
+js.stale_reasoners(kg)    # {"flood-mapper": "2 of its 2 facts are no longer in the store"}
+js.rerun(kg)              # run every reasoner again, in the order they first ran; all or nothing
+js.reasoner_runs(kg)      # the last run of each
+js.remove_reasoner(kg, "flood-mapper")
+```
+
+After `TripleStore.load()`, run the reasoners again, because the loaded store is a new object with no reasoner facts. New data needs `rerun()` too, since juSAR cannot tell what a reasoner would conclude from it.
+
+Juuri has no public way to add inferred facts, so `jusar/_inferred.py` writes them through Juuri internals, the same way Juuri's own rule engine does. It is the only juSAR module that does. It checks those internals on every call and raises `InternalsError` if a Juuri release changes them. `juuri-proposals.md` (proposal 2) asks Juuri for a public API.
 
 ### Reasoners from other packages
 
