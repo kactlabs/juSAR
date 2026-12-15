@@ -43,11 +43,12 @@ v0.2.0 is early and the API may change. It ships SAR ontology release `v2`; the 
 | Benchmark | `jusar.bench`: 110 gold questions over real Capella, ICEYE, Umbra, NISAR and Sentinel-1 metadata, scored with Juuri's `evaluate()`; `python -m jusar.bench` |
 | Reader interface | A new metadata format is one `Reader` subclass. `SceneBuilder` gives every reader the same scene shape |
 | Text extraction | `ingest_text()` extracts facts from papers, mission handbooks and event reports with an LLM and SAR-tuned prompts, checked against the SAR ontology |
+| Turtle and GeoSPARQL export | `to_turtle()` exports the ontology as OWL and the facts with provenance, with every polygon as a GeoSPARQL WKT literal; `ontology_to_turtle()` exports the ontology alone |
 | EO ontology import | `load_turtle()` and `load_shacl()` layer existing OWL/Turtle ontologies and SHACL shapes on top of `sar` |
 
 Not built yet:
 
-- Turtle/GeoSPARQL and GeoJSON export (group G).
+- GeoJSON export of query results (FR-G2).
 
 See `juSAR-library-requirements.md` for the plan.
 
@@ -807,6 +808,31 @@ js.load_turtle(kg, "eo", path="eo-ontology.ttl")   # loaded as a module that req
 js.load_shacl(kg, path="shapes.ttl")               # shapes become constraints on the schema
 kg.unload_module("eo")
 ```
+
+## Turtle and GeoSPARQL export
+
+`js.to_turtle()` writes the store as Turtle: the ontology as OWL 2, the facts, their provenance, and every polygon as a GeoSPARQL WKT literal. `js.ontology_to_turtle()` writes the SAR ontology alone.
+
+```python
+js.to_turtle(kg, "archive.ttl", base="https://example.org/sar/")
+js.ontology_to_turtle("sar.ttl", base="https://example.org/sar/")              # current release
+js.ontology_to_turtle("sar_v2.ttl", base="https://example.org/sar/", version="v2")
+```
+```turtle
+<https://example.org/sar/class/Geometry> rdfs:subClassOf geo:Geometry .
+<https://example.org/sar/rel/HAS_GEOMETRY> rdfs:subPropertyOf geo:hasGeometry .
+<https://example.org/sar/entity/toronto> a geo:Feature ;
+    geo:hasGeometry <https://example.org/sar/entity/%7B%22coordinates%22...> .
+<https://example.org/sar/entity/%7B%22coordinates%22...> a geo:Geometry ;
+    geo:asWKT "<http://www.opengis.net/def/crs/OGC/1.3/CRS84> POLYGON ((-79.6 43.6, -79.2 43.6, ...))"^^geo:wktLiteral .
+```
+
+- **Juuri's export first:** the text starts with Juuri's `kg.to_turtle()` output unchanged, so the OWL classes, relations, rules, entities and `rdf:Statement` provenance are Juuri's. The arguments `path`, `base`, `include_provenance`, `as_of`, `include_undated` and `include_inferred` are Juuri's too. A GeoSPARQL section follows.
+- **Geometry:** each entity with `HAS_GEOMETRY`, such as an AOI or a footprint, is a `geo:Feature` with `geo:hasGeometry`. Each geometry is a `geo:Geometry` with `geo:asWKT` in CRS84, which is longitude-latitude order, as juSAR stores it. MultiPolygons export as `MULTIPOLYGON`, and footprints with the same polygon share one geometry.
+- **Explicit triples:** the `geo:` facts are written out instead of being left to RDFS reasoning, so GeoSPARQL stores such as GraphDB or Jena index the geometry as loaded. juSAR's `Geometry` class and `HAS_GEOMETRY` relation are also aligned to GeoSPARQL with `rdfs:subClassOf` and `rdfs:subPropertyOf`.
+- **Nothing skipped:** a geometry that cannot be read as GeoJSON or WKT raises `GeometryError` with its text.
+- **Tested:** the tests parse the output with rdflib, run a GeoSPARQL-pattern SPARQL query over it, and load every WKT with shapely.
+- **Not readable by Juuri:** Juuri's `import_turtle()` cannot read this output back. It names classes by local name, so `geo:Geometry` clashes with juSAR's `Geometry`. To move a store between juSAR sessions, use `kg.save()` and `TripleStore.load()`. For Turtle that Juuri imports again, use `kg.to_turtle()`.
 
 ## Ontology releases
 

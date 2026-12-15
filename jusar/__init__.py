@@ -9,6 +9,7 @@ from .lineage import Lineage, LineageError, impact, lineage
 from .events import Detection, EventChain, EventError, event_chains
 from .pairs import Pair, PairError, Pairs, insar_pairs
 from ._inferred import InternalsError
+from .export import ontology_to_turtle, to_turtle, wkt_literal
 from .reasoners import (Inference, Plugin, Reasoner, ReasonerError, ReasonerRun, plugins, reason,
                         reasoner_class, reasoner_runs, reasoners, remove_reasoner, rerun, stale_reasoners)
 from .queries import QueryPromptError, SarOp, SarResult, ask, query, register_op
@@ -31,7 +32,7 @@ __all__ = ["SAR", "Citer", "cite", "context", "to_context", "CoverageError", "Co
            "Detection", "EventChain", "EventError", "event_chains",
            "Inference", "Plugin", "Reasoner", "ReasonerError", "ReasonerRun", "plugins", "reason",
            "reasoner_class", "reasoner_runs", "reasoners", "remove_reasoner", "rerun", "stale_reasoners",
-           "InternalsError",
+           "InternalsError", "ontology_to_turtle", "to_turtle", "wkt_literal",
            "QueryPromptError", "SarOp", "SarResult", "ask", "query", "register_op", "Area", "GeometryError", "add_aoi", "aoi", "footprint_of", "footprints", "geometry_of",
            "SpatialIndex", "contains", "geometry_for", "intersects", "spatial_filter", "spatial_query", "within",
            "Span", "TimeError", "TimeIndex", "time_filter", "time_query", "times_of",

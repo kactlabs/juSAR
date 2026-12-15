@@ -73,6 +73,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `remove_reasoner(kg, name)` removes one reasoner's facts. Juuri has no public API for this yet, so
   `jusar/_inferred.py` uses Juuri internals and raises `InternalsError` if they change (see
   `juuri-proposals.md`, proposal 2).
+- `to_turtle(kg, path=None, base=...)` exports the store as Turtle/OWL with GeoSPARQL geometry (FR-G1).
+  It is Juuri's `kg.to_turtle()` output, with the same arguments, plus a GeoSPARQL section. Every
+  `HAS_GEOMETRY` holder is a `geo:Feature`, and every polygon a `geo:Geometry` with a CRS84
+  `geo:asWKT` literal. `Geometry` and `HAS_GEOMETRY` are aligned to `geo:Geometry` and
+  `geo:hasGeometry`. A geometry that cannot be read raises `GeometryError`.
+  `ontology_to_turtle(path=None, base=..., version=...)` exports one SAR ontology release with its
+  GeoSPARQL alignment and no data. `wkt_literal(area)` gives the literal for one `Area`.
 - `jusar.bench`, a SAR gold question set and retrieval benchmark (FR-E4). The package ships a corpus of
   real metadata: Capella, ICEYE and Umbra STAC Items (CC BY 4.0), NISAR UMM-G granules and one
   Sentinel-1 SAFE product, 39 scenes and 672 facts, with sources and attribution in `corpus/sources.json`.
