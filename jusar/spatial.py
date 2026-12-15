@@ -256,7 +256,7 @@ class SpatialIndex:
 
     It is a snapshot: call rebuild() after ingesting or changing geometries.
     skipped: {entity: reason} for entities left out because their geometry could not be read
-        (for example two different geometries for one footprint; see kg.conflicts()).
+        (for example two different geometries for one footprint; see jusar.conflicts()).
     """
 
     def __init__(self, kg: TripleStore, node_size: int = 16) -> None:

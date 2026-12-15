@@ -158,7 +158,7 @@ def revisit(kg: TripleStore, aoi: Union[AreaLike, str], start: Optional[Moment] 
         if not scene.tracks:
             loose.append(Visit(None, day, (scene,)))
             continue
-        # A scene that states several tracks (a conflict, see kg.conflicts()) counts on each of them.
+        # A scene that states several tracks (a conflict, see jusar.conflicts()) counts on each of them.
         for track in scene.tracks:
             passes.setdefault((track, day), []).append(scene)
 

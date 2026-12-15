@@ -52,7 +52,7 @@ class Scene:
     acquisition: the Acquisition entity. products: the products DERIVED_FROM it.
     span: its time span, or None if it has no times (or contradicting ones).
     The other fields are the values the store states, as entity names, sorted.
-    A field holds several values only when sources contradict each other (see kg.conflicts()).
+    A field holds several values only when sources contradict each other (see jusar.conflicts()).
     """
 
     acquisition: str
@@ -119,7 +119,7 @@ class CoverageIndex:
 
     A snapshot: call rebuild() after ingesting. skipped: {entity: reason} for
     footprints left out when the index was built, and acquisitions left out of a
-    time window by a query, because their facts contradict each other (see kg.conflicts()).
+    time window by a query, because their facts contradict each other (see jusar.conflicts()).
     """
 
     def __init__(self, kg: TripleStore) -> None:

@@ -279,9 +279,11 @@ def add_aoi(kg: TripleStore, name: str, area: AreaLike, source: Optional[str] = 
 def geometry_of(kg: TripleStore, entity: str) -> Optional[Area]:
     """The polygon of an entity with HAS_GEOMETRY (an AOI or a footprint), or None if it has none."""
     texts = sorted({t[2] for t in kg.find(entity, "HAS_GEOMETRY", inferred=False)})
-    if len(texts) > 1:
-        raise GeometryError(f"'{entity}' has {len(texts)} geometries; HAS_GEOMETRY is functional, see kg.conflicts()")
-    return Area.from_geojson(texts[0]) if texts else None
+    areas = {Area.parse(t) for t in texts}            # one polygon stated as GeoJSON and as WKT is one geometry
+    if len(areas) > 1:
+        raise GeometryError(f"'{entity}' has {len(areas)} geometries; HAS_GEOMETRY is functional, "
+                            "see jusar.conflicts()")
+    return next(iter(areas)) if areas else None
 
 
 def footprint_of(kg: TripleStore, acquisition: str) -> Optional[Area]:

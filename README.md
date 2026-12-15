@@ -37,6 +37,8 @@ v0.2.0 is early and the API may change. It ships SAR ontology release `v2`; the 
 | Event chains | `event_chains()` lists events (flood, oil spill, subsidence, ship) with the products that detected them, in time order |
 | `query()` and `ask()` | Every SAR operation as query JSON, filters on Juuri's own queries, and `ask()` so an LLM can pick any of them |
 | Cited context | `context()` gives Juuri's retrieved facts as prompt text, citing each scene by ID and UTC acquisition time |
+| Grounding checks | `verify()` adds SAR rules to Juuri's check, so a claim the store's metadata contradicts is flagged with cited evidence |
+| Conflicts | `conflicts()` finds contradicting specs across sources, such as two incidence ranges for one mode, without Juuri's false alarms for equal values written differently |
 | Reader interface | A new metadata format is one `Reader` subclass. `SceneBuilder` gives every reader the same scene shape |
 | Text extraction | `ingest_text()` extracts facts from papers, mission handbooks and event reports with an LLM and SAR-tuned prompts, checked against the SAR ontology |
 | EO ontology import | `load_turtle()` and `load_shacl()` layer existing OWL/Turtle ontologies and SHACL shapes on top of `sar` |
@@ -137,7 +139,7 @@ Both readers use the Item or product ID as the Juuri source. Re-ingesting a scen
 - **Only that scene changes.** Facts from other scenes, other sources (such as an LLM-extracted report) or no source stay. A fact that another source also states loses only this scene's evidence.
 - **Old entities go.** An entity that only the old version of the scene used, such as a mode that changed, is removed with its type.
 - **Checked before anything changes.** Every new fact is first checked against the store as it will be after the removal, including entity types. Examples of failures are a name used as a platform in one scene and as a mission in another, or an invalid Item. In those cases the store is left unchanged and `StacError` / `SafeError` is raised, or the scene is skipped with `on_error="skip"`.
-- **Not a conflict check.** Functional rules such as one mode per acquisition are not enforced on add. If another source still states the old mode, both modes remain, and `kg.conflicts()` reports them.
+- **Not a conflict check.** Functional rules such as one mode per acquisition are not enforced on add. If another source still states the old mode, both modes remain, and `js.conflicts()` reports them.
 
 Speed: Juuri checks a new provenance record against every record already on the fact, one by one. Facts every scene from one platform states, such as `sentinel-1a PART_OF sentinel-1`, gain one record per scene, so both ingest and re-ingest slow down as an archive grows:
 
@@ -229,7 +231,7 @@ index.acquisitions("2026-03-01", "2026-03-31")
   - An interferogram made from two scenes overlaps if either scene does, and is within if both are.
 - **Window bounds:** RFC 3339 times with an offset, aware `datetime`s, or dates. Bounds are inclusive. A date is its whole UTC day, so `end="2026-06-30"` includes all of 30 June. Either bound may be left out. A time without an offset raises `TimeError`, since it cannot be placed in UTC.
 - **Precision:** comparisons are exact to any number of fractional-second digits. `span.start` and `span.end` are Python datetimes, which stop at microseconds.
-- **Contradicting times:** two different `STARTS_AT` values on one acquisition raise `TimeError` and show up in `kg.conflicts()`.
+- **Contradicting times:** two different `STARTS_AT` values on one acquisition raise `TimeError` and show up in `js.conflicts()`.
 - **Index:** `TimeIndex` is a snapshot. Call `rebuild()` after ingesting. An acquisition with contradicting times is left out and listed in `index.skipped`. With 100,000 acquisitions it builds in about 1.1 s, a one-day window takes 0.2 ms, and a one-month window takes about 5 ms.
 - **Query limit:** as with `spatial_query()`, the query's own `limit` applies before filtering.
 
@@ -261,7 +263,7 @@ js.range_query(kg, spec, "resolution_range", high="1 m", var="?scene")
 - **Conversion:** values are converted exactly with decimal arithmetic. `5.55 cm` and `0.0555 m` are the same entity.
 - **Ranges:** a value can be a range, both ends included. A mode's incidence range from a handbook is one fact.
 - **Unit checks:** a value in the wrong dimension, an unknown unit, or a number without a unit for a parameter that needs one raises `QuantityError`. Radians are not accepted, because converting them would not be exact. `M` and `MM` are not read as metres, because they may mean mega.
-- **Conflicts:** parameter relations are functional, so two different values for one entity show up in `kg.conflicts()`, e.g. two incidence ranges for one mode (FR-E3).
+- **Conflicts:** parameter relations are functional, so two different values for one entity show up in `js.conflicts()`, e.g. two incidence ranges for one mode (FR-E3).
 - **Which value a filter uses:** `range_filter()` and `values_for()` use the entity's own value. Else they use the values of what it is `DERIVED_FROM` (a product takes its acquisition's incidence angle). Else they use the products derived from it (a scene takes its product's resolution).
   - `overlaps`: the value shares a point with the bounds.
   - `within`: the value lies inside them.
@@ -424,6 +426,77 @@ SOURCES:
 - **Why the change:** Juuri cites by `chunk_id`, which for STAC is `<full file path>#<Item ID>`. That has no date, and it puts a local path into a prompt that may go to a cloud LLM. In the tests the new citations are under 70% of Juuri's length. The full path stays in the provenance, for `js.source_file()`.
 - **Capped citations:** each fact cites at most three sources and then `+N more`. A fact thousands of scenes state, like `sentinel-1a PART_OF sentinel-1`, would otherwise make one line too long to fit any budget, and Juuri drops it. Pass `max_refs=None` to cite every source.
 - **Elsewhere:** `js.cite(kg, record)` cites one provenance record. `js.to_context(kg, hits)` renders hits you retrieved yourself. Other keyword arguments of `context()` go to `retrieve()`, e.g. `seeds`, `hops`, `classes`, `as_of`. The SAR query results from `js.query()` and `js.ask()` cite the same way.
+
+## Grounding checks
+
+`js.verify()` checks an LLM answer against the store. It runs Juuri's `kg.verify()`, then checks every claim against the store's metadata with SAR rules:
+
+```python
+hits = kg.retrieve(question, embedder)
+result = js.verify(kg, answer, hits, llm)
+result.grounded            # every claim supported, none contradicted
+result.contradictions      # e.g. "S1A_..._9F3C#acquisition IN_BAND L-band": the store gives band C-band
+print(result.to_context())
+```
+```
+SUPPORTED: S1A_..._9F3C#acquisition IN_MODE IW
+  - S1A_..._9F3C#acquisition IN_MODE IW [S1A_..._9F3C]
+UNSUPPORTED: S1A_..._9F3C#acquisition IN_BAND L-band
+CONTRADICTED: S1A_..._9F3C#acquisition IN_BAND L-band (the store gives band C-band)
+  - S1A_..._9F3C#acquisition IN_BAND C-band [S1A_..._9F3C (2026-03-01T23:12:33.12Z)]
+```
+
+**Why juSAR adds this.** Juuri marks a claim only supported or unsupported, by whether a retrieved fact backs it. "Unsupported" can mean "not retrieved". juSAR adds **contradicted**: the store states something else.
+
+| Claim | Contradicted when |
+|---|---|
+| `IN_BAND` | the scene's band differs. If the scene states none, the bands of every other scene its platform and mission took. A C-band claim for a NISAR product is flagged because NISAR's scenes are L-band |
+| `IN_MODE`, `HAS_PRODUCT_TYPE` | the stated value is neither the claimed one nor a broader or narrower kind of it, so "Spotlight" for a SlidingSpotlight scene and "SLC" for an RSLC product are fine |
+| `HAS_POLARIZATION`, `HAS_ORBIT_STATE`, `ON_TRACK`, `ACQUIRED_BY` | the claimed value is not among the stated ones |
+| `ACQUIRED_AT`, `STARTS_AT`, `ENDS_AT` | the claimed UTC date is not the scene's |
+| numeric parameters | the claimed value does not overlap the stated one, after unit conversion, so `9650 MHz` matches `9.65 GHz` |
+
+- **Products and platforms:** a claim about a product is checked against the scenes it was made from. A claim about a platform or mission is checked against the scenes it took.
+- **No guessing:** an unknown subject, a value the ontology has no term for (such as `Ku-band`), or a relation with no rule gives no verdict.
+- **When sources disagree:** a claim matching any stated value is not contradicted. The disagreement itself shows in `js.conflicts()`.
+- **Score:** `result.score` is the share of claims that are supported and not contradicted.
+- **Without an LLM:** `js.check_claim(kg, subject, predicate, object)` runs the rules on one claim, and `js.check_claims(kg, claims)` on several.
+
+## Conflicts
+
+`js.conflicts()` finds facts that contradict each other, such as two different incidence ranges for one mode:
+
+```python
+report = js.conflicts(kg)
+print(report.to_context())
+report.dismissed           # what Juuri reported that is not a conflict, and why
+```
+```
+CONFLICT (functional): INCIDENCE_ANGLE allows one object per subject, but 'IW' has '29.1..46 deg' and '30..45 deg'
+- IW INCIDENCE_ANGLE 29.1..46 deg [s1_handbook.txt]; also stated as 29.1–46.0° [llm.txt]
+- IW INCIDENCE_ANGLE 30..45 deg [paper.txt#4]
+(dates unknown: they may not overlap)
+```
+
+It is Juuri's conflict check, the code behind `kg.conflicts()`, so the validity-period, succession and `cross_source_only` handling are Juuri's. juSAR changes two things.
+
+**More single-valued relations.** The ontology makes `IN_MODE`, `ACQUIRED_BY`, the orbit state, the times, the geometry and the numeric parameters functional. An acquisition is also in one band and on one track, and a product has one type, so `conflicts()` also checks `IN_BAND`, `ON_TRACK` and `HAS_PRODUCT_TYPE` (`jusar.conflicts.SINGLE_VALUED`). Juuri's `kg.conflicts()` misses a scene stated as both C-band and L-band. These conflicts are marked "single-valued in SAR". The ontology itself is unchanged.
+
+**Equal values are not conflicts.** Juuri compares values as text. juSAR moves these to `report.dismissed`, each with the reason:
+
+| Juuri reports | Dismissed because |
+|---|---|
+| `29.1..46 deg` and `29.1–46.0°`, `5.55 cm` and `0.0555 m` | the same value, after unit conversion |
+| `2026-03-01T23:12:45.5Z` and `2026-03-02T00:12:45.5+01:00` | the same instant |
+| one footprint as GeoJSON and as WKT | the same polygon |
+| mode `Spotlight` and `SlidingSpotlight`, type `SLC` and `RSLC`, `iw` and `IW` | one is a kind of the other, or both are one class |
+| platform `Sentinel-1B` and `sentinel-1b` | the same platform |
+
+- **One conflict per disagreement:** values that agree form one side. A disagreement stated with four spellings is one conflict, not Juuri's six pairs, and its line lists the other spellings.
+- **Never assumes agreement:** a value that cannot be read as the same one is kept. Times 0.12 s apart, or ranges `29.1..46` and `29.1..46.1`, are conflicts.
+- **Same rules elsewhere:** `geometry_of()`, `times_of()` and `value_of()` accept the same agreements. One footprint stated as GeoJSON and as WKT reads as one polygon.
+- **Citations:** each conflict cites like `js.context()`, by scene ID and acquisition time for reader facts.
+- **Options:** `as_of`, `include_undated`, `relations`, `cross_source_only` and `limit` work as in `kg.conflicts()`.
 
 ## Queries and questions
 

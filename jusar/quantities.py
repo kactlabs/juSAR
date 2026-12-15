@@ -203,7 +203,7 @@ def value_of(kg: TripleStore, entity: str, parameter: str) -> Optional[Quantity]
     values = {checked(relation, text)[1] for text in texts}
     if len(values) > 1:
         raise QuantityError(f"'{entity}' has {len(values)} {relation} values {sorted(v.text for v in values)}; "
-                            f"{relation} is functional, see kg.conflicts()")
+                            f"{relation} is functional, see jusar.conflicts()")
     return next(iter(values)) if values else None
 
 

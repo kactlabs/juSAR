@@ -1,8 +1,10 @@
 """juSAR - Juuri for SAR and SAtellite data."""
 from juuri import OllamaEmbedder, OllamaLLM
 
+from .conflicts import Dismissed, SarConflict, SarConflictReport, conflicts
 from .context import Citer, cite, context, to_context
 from .coverage import CoverageError, CoverageIndex, Scene, coverage
+from .grounding import Contradiction, SarVerification, check_claim, check_claims, verify
 from .lineage import Lineage, LineageError, impact, lineage
 from .events import Detection, EventChain, EventError, event_chains
 from .pairs import Pair, PairError, Pairs, insar_pairs
@@ -20,7 +22,9 @@ from .readers import (NisarError, ReaderError, SafeError, SafeIngest, StacError,
 
 __version__ = "0.2.0"
 __all__ = ["SAR", "Citer", "cite", "context", "to_context", "CoverageError", "CoverageIndex", "Scene", "coverage", "Pair", "PairError", "Pairs", "insar_pairs",
-           "Lineage", "LineageError", "impact", "lineage", "Gap", "Revisit", "Series", "Visit", "revisit",
+           "Lineage", "LineageError", "impact", "lineage",
+           "Contradiction", "SarVerification", "check_claim", "check_claims", "verify",
+           "Dismissed", "SarConflict", "SarConflictReport", "conflicts", "Gap", "Revisit", "Series", "Visit", "revisit",
            "Detection", "EventChain", "EventError", "event_chains",
            "QueryPromptError", "SarOp", "SarResult", "ask", "query", "register_op", "Area", "GeometryError", "add_aoi", "aoi", "footprint_of", "footprints", "geometry_of",
            "SpatialIndex", "contains", "geometry_for", "intersects", "spatial_filter", "spatial_query", "within",

@@ -49,6 +49,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `"filters"` on Juuri `match` and `instances` queries: spatial, time and range filters, applied before
   the query's `limit`.
 - `register_op()` and `SarOp` add an op to both `query()` and the `ask()` prompt.
+- `conflicts(kg)` finds contradicting specs across sources, such as two incidence ranges for one mode (FR-E3).
+  It is Juuri's conflict check with `IN_BAND`, `ON_TRACK` and `HAS_PRODUCT_TYPE` also treated as
+  single-valued, and without Juuri's false conflicts for equal values written differently: quantities in
+  other units or spellings, one instant in two time zones, one polygon as GeoJSON and WKT, broader and
+  narrower vocabulary classes, and platform names in other case. Those are listed in `dismissed` with
+  the reason. Values that agree form one side, so each disagreement is reported once with its other
+  spellings. Conflicts cite scenes by ID and acquisition time.
+- `verify(kg, answer, hits, llm)` adds SAR grounding rules to Juuri's `kg.verify()` (FR-E2). A claim the store's
+  metadata contradicts is reported as a `Contradiction` with cited evidence: band (including a mission's
+  bands when the scene states none), mode, polarization, orbit state, track, platform, product type,
+  acquisition date and numeric parameters. Broader or narrower modes and product types count as
+  consistent, and units are converted. `check_claim()` and `check_claims()` run the rules without an LLM.
 - `context(kg, question, embedder, tokens=)` gives cited context for any SAR question (FR-E1). It is Juuri's
   `retrieve()` with a `to_context()` laid out like Juuri's, citing scene facts by scene ID and UTC
   acquisition time, plus the file name when it is not the scene ID, instead of a local file path.
@@ -67,6 +79,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `geometry_of()` and `times_of()` raised for one polygon stated as GeoJSON and as WKT, or one instant
+  stated in two time zones. They now read those as one value. Their errors and other messages point to
+  `jusar.conflicts()`, which also finds two bands or two tracks for one scene.
 - `contains()` and `within()` returned false for polygons that share an edge with decimal coordinates,
   including a footprint and itself. Rounding put the shared edge's midpoint outside. A computed midpoint
   now counts as on an edge within 1e-9 of the edge length.

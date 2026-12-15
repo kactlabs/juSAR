@@ -120,10 +120,11 @@ class Span:
 
 def _one(kg: TripleStore, entity: str, relation: str) -> Optional[str]:
     values = sorted({t[2] for t in kg.find(entity, relation, inferred=False)})
-    if len(values) > 1:
-        raise TimeError(entity, f"has {len(values)} {relation} times {values}; {relation} is functional, "
-                                "see kg.conflicts()")
-    return values[0] if values else None
+    instants = {instant_key(v, entity, relation, TimeError): v for v in values}   # one instant in two time zones
+    if len(instants) > 1:
+        raise TimeError(entity, f"has {len(instants)} {relation} times {values}; {relation} is functional, "
+                                "see jusar.conflicts()")
+    return min(instants.values()) if instants else None
 
 
 def own_span(kg: TripleStore, acquisition: str) -> Optional[Span]:
@@ -223,7 +224,7 @@ class TimeIndex:
     """Every acquisition's span, sorted by start, for fast window queries. A snapshot: rebuild() after ingesting.
 
     skipped: {acquisition: reason} for acquisitions left out because their times contradict each other
-        (for example two STARTS_AT values; see kg.conflicts()).
+        (for example two STARTS_AT values; see jusar.conflicts()).
     """
 
     def __init__(self, kg: TripleStore) -> None:

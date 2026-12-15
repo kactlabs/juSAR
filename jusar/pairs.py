@@ -138,7 +138,7 @@ def insar_pairs(kg: TripleStore, aoi: Union[AreaLike, str], max_temporal_days: A
         if len(tracks) > 1 or len(modes) > 1:
             for s in members:
                 unpaired[s.acquisition] = f"contradicting tracks {list(tracks)} or modes {list(modes)}; " \
-                                          "see kg.conflicts()"
+                                          "see jusar.conflicts()"
             continue
         members.sort(key=lambda s: (s.span.start_seconds, s.acquisition))
         for i, ref in enumerate(members):
