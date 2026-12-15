@@ -1,0 +1,45 @@
+{
+ "about": "Real SAR metadata the juSAR benchmark (FR-E4) is built on. JSON files have whitespace removed; their content is unchanged. The SAFE annotations are cut down to the parts juSAR reads.",
+ "sources": [
+  {
+   "folder": "capella",
+   "provider": "Capella Space",
+   "what": "STAC Items from the Capella Open Data catalog",
+   "catalog": "https://capella-open-data.s3.us-west-2.amazonaws.com/stac/catalog.json",
+   "license": "CC BY 4.0",
+   "attribution": "Capella Space Open Data"
+  },
+  {
+   "folder": "iceye",
+   "provider": "ICEYE",
+   "what": "STAC Items from the ICEYE SAR Open Data catalog",
+   "catalog": "https://iceye-open-data-catalog.s3.amazonaws.com/catalog.json",
+   "license": "CC BY 4.0",
+   "attribution": "ICEYE SAR Open Data"
+  },
+  {
+   "folder": "umbra",
+   "provider": "Umbra Lab Inc",
+   "what": "STAC Items from the Umbra Open SAR Data catalog",
+   "catalog": "https://s3.us-west-2.amazonaws.com/umbra-open-data-catalog/stac/catalog.json",
+   "license": "CC BY 4.0",
+   "attribution": "Umbra Open SAR Data"
+  },
+  {
+   "folder": "nisar",
+   "provider": "NASA / JPL, archived at the ASF DAAC",
+   "what": "NISAR granule metadata (UMM-G) from NASA CMR",
+   "catalog": "https://cmr.earthdata.nasa.gov/search/granules.umm_json",
+   "license": null,
+   "attribution": "NISAR data courtesy of NASA/JPL-Caltech and ISRO; the records state no licence, check NASA Earthdata's data use terms before redistributing"
+  },
+  {
+   "folder": "safe",
+   "provider": "European Space Agency (Copernicus), via the xarray-sentinel test data",
+   "what": "One Sentinel-1B IW GRD SAFE product: manifest.safe unchanged, two annotations cut down",
+   "catalog": "https://github.com/bopen/xarray-sentinel/tree/main/tests/data",
+   "license": "Copernicus Sentinel data terms (free and open)",
+   "attribution": "Contains modified Copernicus Sentinel data [2021]"
+  }
+ ]
+}

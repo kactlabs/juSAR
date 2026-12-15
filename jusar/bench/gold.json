@@ -1,0 +1,1466 @@
+{
+ "version": 1,
+ "corpus": "jusar/bench/corpus",
+ "cases": [
+  {
+   "id": "mode-001",
+   "category": "mode",
+   "question": "In which imaging mode was Capella scene CAPELLA_C13_SM_SLC_HH_20260626121031_20260626121041 acquired?",
+   "triples": [
+    [
+     "CAPELLA_C13_SM_SLC_HH_20260626121031_20260626121041#acquisition",
+     "IN_MODE",
+     "Stripmap"
+    ]
+   ]
+  },
+  {
+   "id": "mode-002",
+   "category": "mode",
+   "question": "In which imaging mode was ICEYE scene ICEYE_1DS48U_20250106T083806Z_4441137_X6_SM acquired?",
+   "triples": [
+    [
+     "ICEYE_1DS48U_20250106T083806Z_4441137_X6_SM#acquisition",
+     "IN_MODE",
+     "Stripmap"
+    ]
+   ]
+  },
+  {
+   "id": "mode-003",
+   "category": "mode",
+   "question": "In which imaging mode was Sentinel-1 product S1B_IW_GRDH_1SDV_20210401T052623_20210401T052648_026269_032297_ECC8 acquired?",
+   "triples": [
+    [
+     "S1B_IW_GRDH_1SDV_20210401T052623_20210401T052648_026269_032297_ECC8#acquisition",
+     "IN_MODE",
+     "IW"
+    ]
+   ]
+  },
+  {
+   "id": "mode-004",
+   "category": "mode",
+   "question": "In which imaging mode was Umbra scene 03502694-494d-487b-a955-00628b29dff7 acquired?",
+   "triples": [
+    [
+     "03502694-494d-487b-a955-00628b29dff7#acquisition",
+     "IN_MODE",
+     "Spotlight"
+    ]
+   ]
+  },
+  {
+   "id": "mode-005",
+   "category": "mode",
+   "question": "In which imaging mode was Capella scene CAPELLA_C13_SP_SLC_HH_20260408200938_20260408200949 acquired?",
+   "triples": [
+    [
+     "CAPELLA_C13_SP_SLC_HH_20260408200938_20260408200949#acquisition",
+     "IN_MODE",
+     "Spotlight"
+    ]
+   ]
+  },
+  {
+   "id": "mode-006",
+   "category": "mode",
+   "question": "In which imaging mode was ICEYE scene ICEYE_2TH44U_20260116T083102Z_8440589_X60_SLEA acquired?",
+   "triples": [
+    [
+     "ICEYE_2TH44U_20260116T083102Z_8440589_X60_SLEA#acquisition",
+     "IN_MODE",
+     "Spotlight"
+    ]
+   ]
+  },
+  {
+   "id": "mode-007",
+   "category": "mode",
+   "question": "In which imaging mode was Umbra scene 0a09b2dd-2850-47e0-a611-a0afd91197cc acquired?",
+   "triples": [
+    [
+     "0a09b2dd-2850-47e0-a611-a0afd91197cc#acquisition",
+     "IN_MODE",
+     "Spotlight"
+    ]
+   ]
+  },
+  {
+   "id": "mode-008",
+   "category": "mode",
+   "question": "In which imaging mode was Capella scene CAPELLA_C13_SP_SLC_HH_20260411190623_20260411190634 acquired?",
+   "triples": [
+    [
+     "CAPELLA_C13_SP_SLC_HH_20260411190623_20260411190634#acquisition",
+     "IN_MODE",
+     "Spotlight"
+    ]
+   ]
+  },
+  {
+   "id": "mode-009",
+   "category": "mode",
+   "question": "In which imaging mode was ICEYE scene ICEYE_3E4JMG_20260817T180145Z_10331151_X42_SLF acquired?",
+   "triples": [
+    [
+     "ICEYE_3E4JMG_20260817T180145Z_10331151_X42_SLF#acquisition",
+     "IN_MODE",
+     "Spotlight"
+    ]
+   ]
+  },
+  {
+   "id": "mode-010",
+   "category": "mode",
+   "question": "In which imaging mode was Umbra scene 37c4afc3-1557-4e83-bfec-0cff2accd963 acquired?",
+   "triples": [
+    [
+     "37c4afc3-1557-4e83-bfec-0cff2accd963#acquisition",
+     "IN_MODE",
+     "Spotlight"
+    ]
+   ]
+  },
+  {
+   "id": "mode-011",
+   "category": "mode",
+   "question": "In which imaging mode was Capella scene CAPELLA_C13_SS_SLC_HH_20260819153732_20260819153747 acquired?",
+   "triples": [
+    [
+     "CAPELLA_C13_SS_SLC_HH_20260819153732_20260819153747#acquisition",
+     "IN_MODE",
+     "SlidingSpotlight"
+    ]
+   ]
+  },
+  {
+   "id": "mode-012",
+   "category": "mode",
+   "question": "In which imaging mode was ICEYE scene ICEYE_3ZYVUU_20251107T213442Z_6951870_X47_SLP2L acquired?",
+   "triples": [
+    [
+     "ICEYE_3ZYVUU_20251107T213442Z_6951870_X47_SLP2L#acquisition",
+     "IN_MODE",
+     "Spotlight"
+    ]
+   ]
+  },
+  {
+   "id": "mode-013",
+   "category": "mode",
+   "question": "In which imaging mode was Umbra scene bcd5bfd4-b37a-400e-bd9d-7f34bc2380bc acquired?",
+   "triples": [
+    [
+     "bcd5bfd4-b37a-400e-bd9d-7f34bc2380bc#acquisition",
+     "IN_MODE",
+     "Spotlight"
+    ]
+   ]
+  },
+  {
+   "id": "mode-014",
+   "category": "mode",
+   "question": "In which imaging mode was Capella scene CAPELLA_C15_SM_SLC_HH_20260627144157_20260627144201 acquired?",
+   "triples": [
+    [
+     "CAPELLA_C15_SM_SLC_HH_20260627144157_20260627144201#acquisition",
+     "IN_MODE",
+     "Stripmap"
+    ]
+   ]
+  },
+  {
+   "id": "band-001",
+   "category": "band",
+   "question": "Which radar frequency band does Sentinel-1 product S1B_IW_GRDH_1SDV_20210401T052623_20210401T052648_026269_032297_ECC8 use?",
+   "triples": [
+    [
+     "S1B_IW_GRDH_1SDV_20210401T052623_20210401T052648_026269_032297_ECC8#acquisition",
+     "IN_BAND",
+     "C-band"
+    ]
+   ]
+  },
+  {
+   "id": "band-002",
+   "category": "band",
+   "question": "Which radar frequency band does Umbra scene 03502694-494d-487b-a955-00628b29dff7 use?",
+   "triples": [
+    [
+     "03502694-494d-487b-a955-00628b29dff7#acquisition",
+     "IN_BAND",
+     "X-band"
+    ]
+   ]
+  },
+  {
+   "id": "band-003",
+   "category": "band",
+   "question": "Which radar frequency band does Capella scene CAPELLA_C13_SP_SLC_HH_20260408200938_20260408200949 use?",
+   "triples": [
+    [
+     "CAPELLA_C13_SP_SLC_HH_20260408200938_20260408200949#acquisition",
+     "IN_BAND",
+     "X-band"
+    ]
+   ]
+  },
+  {
+   "id": "band-004",
+   "category": "band",
+   "question": "Which radar frequency band does ICEYE scene ICEYE_2TH44U_20260116T083102Z_8440589_X60_SLEA use?",
+   "triples": [
+    [
+     "ICEYE_2TH44U_20260116T083102Z_8440589_X60_SLEA#acquisition",
+     "IN_BAND",
+     "X-band"
+    ]
+   ]
+  },
+  {
+   "id": "band-005",
+   "category": "band",
+   "question": "Which radar frequency band does NISAR granule NISAR_L1_PR_RSLC_010_164_D_077_2005_QPDH_A_20260120T140632_20260120T140648_X05010_N_P_J_001 use?",
+   "triples": [
+    [
+     "NISAR_L1_PR_RSLC_010_164_D_077_2005_QPDH_A_20260120T140632_20260120T140648_X05010_N_P_J_001#acquisition",
+     "IN_BAND",
+     "L-band"
+    ]
+   ]
+  },
+  {
+   "id": "band-006",
+   "category": "band",
+   "question": "Which radar frequency band does Umbra scene 0a09b2dd-2850-47e0-a611-a0afd91197cc use?",
+   "triples": [
+    [
+     "0a09b2dd-2850-47e0-a611-a0afd91197cc#acquisition",
+     "IN_BAND",
+     "X-band"
+    ]
+   ]
+  },
+  {
+   "id": "band-007",
+   "category": "band",
+   "question": "Which radar frequency band does Capella scene CAPELLA_C13_SP_SLC_HH_20260411190623_20260411190634 use?",
+   "triples": [
+    [
+     "CAPELLA_C13_SP_SLC_HH_20260411190623_20260411190634#acquisition",
+     "IN_BAND",
+     "X-band"
+    ]
+   ]
+  },
+  {
+   "id": "band-008",
+   "category": "band",
+   "question": "Which radar frequency band does ICEYE scene ICEYE_3E4JMG_20260817T180145Z_10331151_X42_SLF use?",
+   "triples": [
+    [
+     "ICEYE_3E4JMG_20260817T180145Z_10331151_X42_SLF#acquisition",
+     "IN_BAND",
+     "X-band"
+    ]
+   ]
+  },
+  {
+   "id": "band-009",
+   "category": "band",
+   "question": "Which radar frequency band does NISAR granule NISAR_L2_PR_GCOV_037_170_D_055_0005_NASV_A_20261210T235326_20261210T235351_P05036_N_P_J_001 use?",
+   "triples": [
+    [
+     "NISAR_L2_PR_GCOV_037_170_D_055_0005_NASV_A_20261210T235326_20261210T235351_P05036_N_P_J_001#acquisition",
+     "IN_BAND",
+     "L-band"
+    ]
+   ]
+  },
+  {
+   "id": "band-010",
+   "category": "band",
+   "question": "Which radar frequency band does Umbra scene 37c4afc3-1557-4e83-bfec-0cff2accd963 use?",
+   "triples": [
+    [
+     "37c4afc3-1557-4e83-bfec-0cff2accd963#acquisition",
+     "IN_BAND",
+     "X-band"
+    ]
+   ]
+  },
+  {
+   "id": "polarization-001",
+   "category": "polarization",
+   "question": "Which polarizations does ICEYE scene ICEYE_2TH44U_20260116T083102Z_8440589_X60_SLEA have?",
+   "triples": [
+    [
+     "ICEYE_2TH44U_20260116T083102Z_8440589_X60_SLEA#acquisition",
+     "HAS_POLARIZATION",
+     "VV"
+    ]
+   ]
+  },
+  {
+   "id": "polarization-002",
+   "category": "polarization",
+   "question": "Which polarizations does NISAR granule NISAR_L1_PR_RSLC_010_164_D_077_2005_QPDH_A_20260120T140632_20260120T140648_X05010_N_P_J_001 have?",
+   "triples": [
+    [
+     "NISAR_L1_PR_RSLC_010_164_D_077_2005_QPDH_A_20260120T140632_20260120T140648_X05010_N_P_J_001#acquisition",
+     "HAS_POLARIZATION",
+     "HH"
+    ],
+    [
+     "NISAR_L1_PR_RSLC_010_164_D_077_2005_QPDH_A_20260120T140632_20260120T140648_X05010_N_P_J_001#acquisition",
+     "HAS_POLARIZATION",
+     "HV"
+    ],
+    [
+     "NISAR_L1_PR_RSLC_010_164_D_077_2005_QPDH_A_20260120T140632_20260120T140648_X05010_N_P_J_001#acquisition",
+     "HAS_POLARIZATION",
+     "VH"
+    ],
+    [
+     "NISAR_L1_PR_RSLC_010_164_D_077_2005_QPDH_A_20260120T140632_20260120T140648_X05010_N_P_J_001#acquisition",
+     "HAS_POLARIZATION",
+     "VV"
+    ]
+   ]
+  },
+  {
+   "id": "polarization-003",
+   "category": "polarization",
+   "question": "Which polarizations does Umbra scene 0a09b2dd-2850-47e0-a611-a0afd91197cc have?",
+   "triples": [
+    [
+     "0a09b2dd-2850-47e0-a611-a0afd91197cc#acquisition",
+     "HAS_POLARIZATION",
+     "VV"
+    ]
+   ]
+  },
+  {
+   "id": "polarization-004",
+   "category": "polarization",
+   "question": "Which polarizations does Capella scene CAPELLA_C13_SP_SLC_HH_20260411190623_20260411190634 have?",
+   "triples": [
+    [
+     "CAPELLA_C13_SP_SLC_HH_20260411190623_20260411190634#acquisition",
+     "HAS_POLARIZATION",
+     "HH"
+    ]
+   ]
+  },
+  {
+   "id": "polarization-005",
+   "category": "polarization",
+   "question": "Which polarizations does ICEYE scene ICEYE_3E4JMG_20260817T180145Z_10331151_X42_SLF have?",
+   "triples": [
+    [
+     "ICEYE_3E4JMG_20260817T180145Z_10331151_X42_SLF#acquisition",
+     "HAS_POLARIZATION",
+     "VV"
+    ]
+   ]
+  },
+  {
+   "id": "polarization-006",
+   "category": "polarization",
+   "question": "Which polarizations does NISAR granule NISAR_L2_PR_GCOV_037_170_D_055_0005_NASV_A_20261210T235326_20261210T235351_P05036_N_P_J_001 have?",
+   "triples": [
+    [
+     "NISAR_L2_PR_GCOV_037_170_D_055_0005_NASV_A_20261210T235326_20261210T235351_P05036_N_P_J_001#acquisition",
+     "HAS_POLARIZATION",
+     "VV"
+    ]
+   ]
+  },
+  {
+   "id": "polarization-007",
+   "category": "polarization",
+   "question": "Which polarizations does Umbra scene 37c4afc3-1557-4e83-bfec-0cff2accd963 have?",
+   "triples": [
+    [
+     "37c4afc3-1557-4e83-bfec-0cff2accd963#acquisition",
+     "HAS_POLARIZATION",
+     "HH"
+    ]
+   ]
+  },
+  {
+   "id": "polarization-008",
+   "category": "polarization",
+   "question": "Which polarizations does Capella scene CAPELLA_C13_SS_SLC_HH_20260819153732_20260819153747 have?",
+   "triples": [
+    [
+     "CAPELLA_C13_SS_SLC_HH_20260819153732_20260819153747#acquisition",
+     "HAS_POLARIZATION",
+     "HH"
+    ]
+   ]
+  },
+  {
+   "id": "polarization-009",
+   "category": "polarization",
+   "question": "Which polarizations does ICEYE scene ICEYE_3ZYVUU_20251107T213442Z_6951870_X47_SLP2L have?",
+   "triples": [
+    [
+     "ICEYE_3ZYVUU_20251107T213442Z_6951870_X47_SLP2L#acquisition",
+     "HAS_POLARIZATION",
+     "VV"
+    ]
+   ]
+  },
+  {
+   "id": "polarization-010",
+   "category": "polarization",
+   "question": "Which polarizations does NISAR granule NISAR_L2_PR_GCOV_037_170_D_056_0005_NASV_A_20261210T235350_20261210T235427_P05036_N_F_J_001 have?",
+   "triples": [
+    [
+     "NISAR_L2_PR_GCOV_037_170_D_056_0005_NASV_A_20261210T235350_20261210T235427_P05036_N_F_J_001#acquisition",
+     "HAS_POLARIZATION",
+     "VV"
+    ]
+   ]
+  },
+  {
+   "id": "polarization-011",
+   "category": "polarization",
+   "question": "Which polarizations does Umbra scene bcd5bfd4-b37a-400e-bd9d-7f34bc2380bc have?",
+   "triples": [
+    [
+     "bcd5bfd4-b37a-400e-bd9d-7f34bc2380bc#acquisition",
+     "HAS_POLARIZATION",
+     "VV"
+    ]
+   ]
+  },
+  {
+   "id": "polarization-012",
+   "category": "polarization",
+   "question": "Which polarizations does Capella scene CAPELLA_C15_SM_SLC_HH_20260627144157_20260627144201 have?",
+   "triples": [
+    [
+     "CAPELLA_C15_SM_SLC_HH_20260627144157_20260627144201#acquisition",
+     "HAS_POLARIZATION",
+     "HH"
+    ]
+   ]
+  },
+  {
+   "id": "orbit-001",
+   "category": "orbit",
+   "question": "Was Capella scene CAPELLA_C13_SP_SLC_HH_20260411190623_20260411190634 taken on an ascending or a descending pass?",
+   "triples": [
+    [
+     "CAPELLA_C13_SP_SLC_HH_20260411190623_20260411190634#acquisition",
+     "HAS_ORBIT_STATE",
+     "ascending"
+    ]
+   ]
+  },
+  {
+   "id": "orbit-002",
+   "category": "orbit",
+   "question": "Was ICEYE scene ICEYE_3E4JMG_20260817T180145Z_10331151_X42_SLF taken on an ascending or a descending pass?",
+   "triples": [
+    [
+     "ICEYE_3E4JMG_20260817T180145Z_10331151_X42_SLF#acquisition",
+     "HAS_ORBIT_STATE",
+     "descending"
+    ]
+   ]
+  },
+  {
+   "id": "orbit-003",
+   "category": "orbit",
+   "question": "Was NISAR granule NISAR_L2_PR_GCOV_037_170_D_055_0005_NASV_A_20261210T235326_20261210T235351_P05036_N_P_J_001 taken on an ascending or a descending pass?",
+   "triples": [
+    [
+     "NISAR_L2_PR_GCOV_037_170_D_055_0005_NASV_A_20261210T235326_20261210T235351_P05036_N_P_J_001#acquisition",
+     "HAS_ORBIT_STATE",
+     "descending"
+    ]
+   ]
+  },
+  {
+   "id": "orbit-004",
+   "category": "orbit",
+   "question": "Was Umbra scene 37c4afc3-1557-4e83-bfec-0cff2accd963 taken on an ascending or a descending pass?",
+   "triples": [
+    [
+     "37c4afc3-1557-4e83-bfec-0cff2accd963#acquisition",
+     "HAS_ORBIT_STATE",
+     "descending"
+    ]
+   ]
+  },
+  {
+   "id": "orbit-005",
+   "category": "orbit",
+   "question": "Was Capella scene CAPELLA_C13_SS_SLC_HH_20260819153732_20260819153747 taken on an ascending or a descending pass?",
+   "triples": [
+    [
+     "CAPELLA_C13_SS_SLC_HH_20260819153732_20260819153747#acquisition",
+     "HAS_ORBIT_STATE",
+     "ascending"
+    ]
+   ]
+  },
+  {
+   "id": "orbit-006",
+   "category": "orbit",
+   "question": "Was ICEYE scene ICEYE_3ZYVUU_20251107T213442Z_6951870_X47_SLP2L taken on an ascending or a descending pass?",
+   "triples": [
+    [
+     "ICEYE_3ZYVUU_20251107T213442Z_6951870_X47_SLP2L#acquisition",
+     "HAS_ORBIT_STATE",
+     "descending"
+    ]
+   ]
+  },
+  {
+   "id": "orbit-007",
+   "category": "orbit",
+   "question": "Was NISAR granule NISAR_L2_PR_GCOV_037_170_D_056_0005_NASV_A_20261210T235350_20261210T235427_P05036_N_F_J_001 taken on an ascending or a descending pass?",
+   "triples": [
+    [
+     "NISAR_L2_PR_GCOV_037_170_D_056_0005_NASV_A_20261210T235350_20261210T235427_P05036_N_F_J_001#acquisition",
+     "HAS_ORBIT_STATE",
+     "descending"
+    ]
+   ]
+  },
+  {
+   "id": "orbit-008",
+   "category": "orbit",
+   "question": "Was Umbra scene bcd5bfd4-b37a-400e-bd9d-7f34bc2380bc taken on an ascending or a descending pass?",
+   "triples": [
+    [
+     "bcd5bfd4-b37a-400e-bd9d-7f34bc2380bc#acquisition",
+     "HAS_ORBIT_STATE",
+     "ascending"
+    ]
+   ]
+  },
+  {
+   "id": "orbit-009",
+   "category": "orbit",
+   "question": "Was Capella scene CAPELLA_C15_SM_SLC_HH_20260627144157_20260627144201 taken on an ascending or a descending pass?",
+   "triples": [
+    [
+     "CAPELLA_C15_SM_SLC_HH_20260627144157_20260627144201#acquisition",
+     "HAS_ORBIT_STATE",
+     "descending"
+    ]
+   ]
+  },
+  {
+   "id": "orbit-010",
+   "category": "orbit",
+   "question": "Was ICEYE scene ICEYE_4EKGVZ_20251110T124428Z_7004635_X42_SLEDF taken on an ascending or a descending pass?",
+   "triples": [
+    [
+     "ICEYE_4EKGVZ_20251110T124428Z_7004635_X42_SLEDF#acquisition",
+     "HAS_ORBIT_STATE",
+     "descending"
+    ]
+   ]
+  },
+  {
+   "id": "platform-001",
+   "category": "platform",
+   "question": "Which satellite acquired Umbra scene 37c4afc3-1557-4e83-bfec-0cff2accd963?",
+   "triples": [
+    [
+     "37c4afc3-1557-4e83-bfec-0cff2accd963#acquisition",
+     "ACQUIRED_BY",
+     "umbra-09"
+    ]
+   ]
+  },
+  {
+   "id": "platform-002",
+   "category": "platform",
+   "question": "Which satellite acquired Capella scene CAPELLA_C13_SS_SLC_HH_20260819153732_20260819153747?",
+   "triples": [
+    [
+     "CAPELLA_C13_SS_SLC_HH_20260819153732_20260819153747#acquisition",
+     "ACQUIRED_BY",
+     "capella-13"
+    ]
+   ]
+  },
+  {
+   "id": "platform-003",
+   "category": "platform",
+   "question": "Which satellite acquired ICEYE scene ICEYE_3ZYVUU_20251107T213442Z_6951870_X47_SLP2L?",
+   "triples": [
+    [
+     "ICEYE_3ZYVUU_20251107T213442Z_6951870_X47_SLP2L#acquisition",
+     "ACQUIRED_BY",
+     "iceye-x47"
+    ]
+   ]
+  },
+  {
+   "id": "platform-004",
+   "category": "platform",
+   "question": "Which satellite acquired NISAR granule NISAR_L2_PR_GCOV_037_170_D_056_0005_NASV_A_20261210T235350_20261210T235427_P05036_N_F_J_001?",
+   "triples": [
+    [
+     "NISAR_L2_PR_GCOV_037_170_D_056_0005_NASV_A_20261210T235350_20261210T235427_P05036_N_F_J_001#acquisition",
+     "ACQUIRED_BY",
+     "nisar"
+    ]
+   ]
+  },
+  {
+   "id": "platform-005",
+   "category": "platform",
+   "question": "Which satellite acquired Umbra scene bcd5bfd4-b37a-400e-bd9d-7f34bc2380bc?",
+   "triples": [
+    [
+     "bcd5bfd4-b37a-400e-bd9d-7f34bc2380bc#acquisition",
+     "ACQUIRED_BY",
+     "umbra-09"
+    ]
+   ]
+  },
+  {
+   "id": "platform-006",
+   "category": "platform",
+   "question": "Which satellite acquired Capella scene CAPELLA_C15_SM_SLC_HH_20260627144157_20260627144201?",
+   "triples": [
+    [
+     "CAPELLA_C15_SM_SLC_HH_20260627144157_20260627144201#acquisition",
+     "ACQUIRED_BY",
+     "capella-15"
+    ]
+   ]
+  },
+  {
+   "id": "platform-007",
+   "category": "platform",
+   "question": "Which satellite acquired ICEYE scene ICEYE_4EKGVZ_20251110T124428Z_7004635_X42_SLEDF?",
+   "triples": [
+    [
+     "ICEYE_4EKGVZ_20251110T124428Z_7004635_X42_SLEDF#acquisition",
+     "ACQUIRED_BY",
+     "iceye-x42"
+    ]
+   ]
+  },
+  {
+   "id": "platform-008",
+   "category": "platform",
+   "question": "Which satellite acquired NISAR granule NISAR_L2_PR_GSLC_037_170_D_055_0005_NASV_A_20261210T235326_20261210T235351_P05036_N_P_J_001?",
+   "triples": [
+    [
+     "NISAR_L2_PR_GSLC_037_170_D_055_0005_NASV_A_20261210T235326_20261210T235351_P05036_N_P_J_001#acquisition",
+     "ACQUIRED_BY",
+     "nisar"
+    ]
+   ]
+  },
+  {
+   "id": "platform-009",
+   "category": "platform",
+   "question": "Which satellite acquired Umbra scene d26f93ab-3b71-44f3-9ba6-f7786336d961?",
+   "triples": [
+    [
+     "d26f93ab-3b71-44f3-9ba6-f7786336d961#acquisition",
+     "ACQUIRED_BY",
+     "umbra-05"
+    ]
+   ]
+  },
+  {
+   "id": "platform-010",
+   "category": "platform",
+   "question": "Which satellite acquired Capella scene CAPELLA_C15_SS_SLC_HH_20260626023508_20260626023520?",
+   "triples": [
+    [
+     "CAPELLA_C15_SS_SLC_HH_20260626023508_20260626023520#acquisition",
+     "ACQUIRED_BY",
+     "capella-15"
+    ]
+   ]
+  },
+  {
+   "id": "platform-011",
+   "category": "platform",
+   "question": "Which satellite acquired ICEYE scene ICEYE_4S3498_20251111T141452Z_7025817_X31_SLED?",
+   "triples": [
+    [
+     "ICEYE_4S3498_20251111T141452Z_7025817_X31_SLED#acquisition",
+     "ACQUIRED_BY",
+     "iceye-x31"
+    ]
+   ]
+  },
+  {
+   "id": "platform-012",
+   "category": "platform",
+   "question": "Which satellite acquired NISAR granule NISAR_L2_PR_GSLC_037_170_D_056_0005_NASV_A_20261210T235350_20261210T235427_P05036_N_F_J_001?",
+   "triples": [
+    [
+     "NISAR_L2_PR_GSLC_037_170_D_056_0005_NASV_A_20261210T235350_20261210T235427_P05036_N_F_J_001#acquisition",
+     "ACQUIRED_BY",
+     "nisar"
+    ]
+   ]
+  },
+  {
+   "id": "product_type-001",
+   "category": "product_type",
+   "question": "What product type is NISAR granule NISAR_L2_PR_GCOV_037_170_D_056_0005_NASV_A_20261210T235350_20261210T235427_P05036_N_F_J_001?",
+   "triples": [
+    [
+     "NISAR_L2_PR_GCOV_037_170_D_056_0005_NASV_A_20261210T235350_20261210T235427_P05036_N_F_J_001",
+     "HAS_PRODUCT_TYPE",
+     "GCOV"
+    ]
+   ]
+  },
+  {
+   "id": "product_type-002",
+   "category": "product_type",
+   "question": "What product type is Umbra scene bcd5bfd4-b37a-400e-bd9d-7f34bc2380bc?",
+   "triples": [
+    [
+     "bcd5bfd4-b37a-400e-bd9d-7f34bc2380bc",
+     "HAS_PRODUCT_TYPE",
+     "GEC"
+    ]
+   ]
+  },
+  {
+   "id": "product_type-003",
+   "category": "product_type",
+   "question": "What product type is Capella scene CAPELLA_C15_SM_SLC_HH_20260627144157_20260627144201?",
+   "triples": [
+    [
+     "CAPELLA_C15_SM_SLC_HH_20260627144157_20260627144201",
+     "HAS_PRODUCT_TYPE",
+     "SLC"
+    ]
+   ]
+  },
+  {
+   "id": "product_type-004",
+   "category": "product_type",
+   "question": "What product type is NISAR granule NISAR_L2_PR_GSLC_037_170_D_055_0005_NASV_A_20261210T235326_20261210T235351_P05036_N_P_J_001?",
+   "triples": [
+    [
+     "NISAR_L2_PR_GSLC_037_170_D_055_0005_NASV_A_20261210T235326_20261210T235351_P05036_N_P_J_001",
+     "HAS_PRODUCT_TYPE",
+     "GSLC"
+    ]
+   ]
+  },
+  {
+   "id": "product_type-005",
+   "category": "product_type",
+   "question": "What product type is Umbra scene d26f93ab-3b71-44f3-9ba6-f7786336d961?",
+   "triples": [
+    [
+     "d26f93ab-3b71-44f3-9ba6-f7786336d961",
+     "HAS_PRODUCT_TYPE",
+     "GEC"
+    ]
+   ]
+  },
+  {
+   "id": "product_type-006",
+   "category": "product_type",
+   "question": "What product type is Capella scene CAPELLA_C15_SS_SLC_HH_20260626023508_20260626023520?",
+   "triples": [
+    [
+     "CAPELLA_C15_SS_SLC_HH_20260626023508_20260626023520",
+     "HAS_PRODUCT_TYPE",
+     "SLC"
+    ]
+   ]
+  },
+  {
+   "id": "product_type-007",
+   "category": "product_type",
+   "question": "What product type is NISAR granule NISAR_L2_PR_GSLC_037_170_D_056_0005_NASV_A_20261210T235350_20261210T235427_P05036_N_F_J_001?",
+   "triples": [
+    [
+     "NISAR_L2_PR_GSLC_037_170_D_056_0005_NASV_A_20261210T235350_20261210T235427_P05036_N_F_J_001",
+     "HAS_PRODUCT_TYPE",
+     "GSLC"
+    ]
+   ]
+  },
+  {
+   "id": "product_type-008",
+   "category": "product_type",
+   "question": "What product type is Umbra scene ddc762d5-506a-41ed-89bf-4882ca1d077b?",
+   "triples": [
+    [
+     "ddc762d5-506a-41ed-89bf-4882ca1d077b",
+     "HAS_PRODUCT_TYPE",
+     "GEC"
+    ]
+   ]
+  },
+  {
+   "id": "product_type-009",
+   "category": "product_type",
+   "question": "What product type is Capella scene CAPELLA_C15_SS_SLC_HH_20260626143338_20260626143352?",
+   "triples": [
+    [
+     "CAPELLA_C15_SS_SLC_HH_20260626143338_20260626143352",
+     "HAS_PRODUCT_TYPE",
+     "SLC"
+    ]
+   ]
+  },
+  {
+   "id": "product_type-010",
+   "category": "product_type",
+   "question": "What product type is Capella scene CAPELLA_C18_SM_SLC_HH_20260625212652_20260625212656?",
+   "triples": [
+    [
+     "CAPELLA_C18_SM_SLC_HH_20260625212652_20260625212656",
+     "HAS_PRODUCT_TYPE",
+     "SLC"
+    ]
+   ]
+  },
+  {
+   "id": "track-001",
+   "category": "track",
+   "question": "On which track (relative orbit) was NISAR granule NISAR_L2_PR_GSLC_037_170_D_055_0005_NASV_A_20261210T235326_20261210T235351_P05036_N_P_J_001 acquired?",
+   "triples": [
+    [
+     "NISAR_L2_PR_GSLC_037_170_D_055_0005_NASV_A_20261210T235326_20261210T235351_P05036_N_P_J_001#acquisition",
+     "ON_TRACK",
+     "nisar/track/170"
+    ]
+   ]
+  },
+  {
+   "id": "track-002",
+   "category": "track",
+   "question": "On which track (relative orbit) was NISAR granule NISAR_L2_PR_GSLC_037_170_D_056_0005_NASV_A_20261210T235350_20261210T235427_P05036_N_F_J_001 acquired?",
+   "triples": [
+    [
+     "NISAR_L2_PR_GSLC_037_170_D_056_0005_NASV_A_20261210T235350_20261210T235427_P05036_N_F_J_001#acquisition",
+     "ON_TRACK",
+     "nisar/track/170"
+    ]
+   ]
+  },
+  {
+   "id": "track-003",
+   "category": "track",
+   "question": "On which track (relative orbit) was Capella scene CAPELLA_C18_SM_SLC_HH_20260625212652_20260625212656 acquired?",
+   "triples": [
+    [
+     "CAPELLA_C18_SM_SLC_HH_20260625212652_20260625212656#acquisition",
+     "ON_TRACK",
+     "capella/track/47"
+    ]
+   ]
+  },
+  {
+   "id": "track-004",
+   "category": "track",
+   "question": "On which track (relative orbit) was Capella scene CAPELLA_C18_SS_SLC_HH_20260625212225_20260625212241 acquired?",
+   "triples": [
+    [
+     "CAPELLA_C18_SS_SLC_HH_20260625212225_20260625212241#acquisition",
+     "ON_TRACK",
+     "capella/track/46"
+    ]
+   ]
+  },
+  {
+   "id": "track-005",
+   "category": "track",
+   "question": "On which track (relative orbit) was Capella scene CAPELLA_C13_SM_SLC_HH_20260626121031_20260626121041 acquired?",
+   "triples": [
+    [
+     "CAPELLA_C13_SM_SLC_HH_20260626121031_20260626121041#acquisition",
+     "ON_TRACK",
+     "capella/track/6"
+    ]
+   ]
+  },
+  {
+   "id": "track-006",
+   "category": "track",
+   "question": "On which track (relative orbit) was NISAR granule NISAR_L1_PR_RSLC_010_164_D_076_2005_QPDH_A_20260120T140558_20260120T140633_X05010_N_F_J_001 acquired?",
+   "triples": [
+    [
+     "NISAR_L1_PR_RSLC_010_164_D_076_2005_QPDH_A_20260120T140558_20260120T140633_X05010_N_F_J_001#acquisition",
+     "ON_TRACK",
+     "nisar/track/164"
+    ]
+   ]
+  },
+  {
+   "id": "incidence-001",
+   "category": "incidence",
+   "question": "What was the incidence angle of Capella scene CAPELLA_C15_SS_SLC_HH_20260626023508_20260626023520?",
+   "triples": [
+    [
+     "CAPELLA_C15_SS_SLC_HH_20260626023508_20260626023520#acquisition",
+     "INCIDENCE_ANGLE",
+     "23.8 deg"
+    ]
+   ]
+  },
+  {
+   "id": "incidence-002",
+   "category": "incidence",
+   "question": "What was the incidence angle of ICEYE scene ICEYE_4S3498_20251111T141452Z_7025817_X31_SLED?",
+   "triples": [
+    [
+     "ICEYE_4S3498_20251111T141452Z_7025817_X31_SLED#acquisition",
+     "INCIDENCE_ANGLE",
+     "37.246967 deg"
+    ]
+   ]
+  },
+  {
+   "id": "incidence-003",
+   "category": "incidence",
+   "question": "What was the incidence angle of Umbra scene ddc762d5-506a-41ed-89bf-4882ca1d077b?",
+   "triples": [
+    [
+     "ddc762d5-506a-41ed-89bf-4882ca1d077b#acquisition",
+     "INCIDENCE_ANGLE",
+     "17.80865983668049 deg"
+    ]
+   ]
+  },
+  {
+   "id": "incidence-004",
+   "category": "incidence",
+   "question": "What was the incidence angle of Capella scene CAPELLA_C15_SS_SLC_HH_20260626143338_20260626143352?",
+   "triples": [
+    [
+     "CAPELLA_C15_SS_SLC_HH_20260626143338_20260626143352#acquisition",
+     "INCIDENCE_ANGLE",
+     "49.2 deg"
+    ]
+   ]
+  },
+  {
+   "id": "incidence-005",
+   "category": "incidence",
+   "question": "What was the incidence angle of ICEYE scene ICEYE_67Z6P0_20260818T063421Z_10334436_X49_SCW?",
+   "triples": [
+    [
+     "ICEYE_67Z6P0_20260818T063421Z_10334436_X49_SCW#acquisition",
+     "INCIDENCE_ANGLE",
+     "21.385117 deg"
+    ]
+   ]
+  },
+  {
+   "id": "incidence-006",
+   "category": "incidence",
+   "question": "What was the incidence angle of Capella scene CAPELLA_C18_SM_SLC_HH_20260625212652_20260625212656?",
+   "triples": [
+    [
+     "CAPELLA_C18_SM_SLC_HH_20260625212652_20260625212656#acquisition",
+     "INCIDENCE_ANGLE",
+     "44.9 deg"
+    ]
+   ]
+  },
+  {
+   "id": "incidence-007",
+   "category": "incidence",
+   "question": "What was the incidence angle of ICEYE scene ICEYE_6M6S6S_20260912T072653Z_10487818_X72_SLEDP?",
+   "triples": [
+    [
+     "ICEYE_6M6S6S_20260912T072653Z_10487818_X72_SLEDP#acquisition",
+     "INCIDENCE_ANGLE",
+     "31.661533 deg"
+    ]
+   ]
+  },
+  {
+   "id": "incidence-008",
+   "category": "incidence",
+   "question": "What was the incidence angle of Capella scene CAPELLA_C18_SS_SLC_HH_20260625212225_20260625212241?",
+   "triples": [
+    [
+     "CAPELLA_C18_SS_SLC_HH_20260625212225_20260625212241#acquisition",
+     "INCIDENCE_ANGLE",
+     "55.3 deg"
+    ]
+   ]
+  },
+  {
+   "id": "resolution-001",
+   "category": "resolution",
+   "question": "What are the range and azimuth resolutions of Umbra scene ddc762d5-506a-41ed-89bf-4882ca1d077b?",
+   "triples": [
+    [
+     "ddc762d5-506a-41ed-89bf-4882ca1d077b",
+     "RESOLUTION_RANGE",
+     "0.9999999934771103 m"
+    ],
+    [
+     "ddc762d5-506a-41ed-89bf-4882ca1d077b",
+     "RESOLUTION_AZIMUTH",
+     "1.000000006553385 m"
+    ]
+   ]
+  },
+  {
+   "id": "resolution-002",
+   "category": "resolution",
+   "question": "What are the range and azimuth resolutions of Capella scene CAPELLA_C15_SS_SLC_HH_20260626143338_20260626143352?",
+   "triples": [
+    [
+     "CAPELLA_C15_SS_SLC_HH_20260626143338_20260626143352",
+     "RESOLUTION_RANGE",
+     "0.44 m"
+    ],
+    [
+     "CAPELLA_C15_SS_SLC_HH_20260626143338_20260626143352",
+     "RESOLUTION_AZIMUTH",
+     "0.28 m"
+    ]
+   ]
+  },
+  {
+   "id": "resolution-003",
+   "category": "resolution",
+   "question": "What are the range and azimuth resolutions of Capella scene CAPELLA_C18_SM_SLC_HH_20260625212652_20260625212656?",
+   "triples": [
+    [
+     "CAPELLA_C18_SM_SLC_HH_20260625212652_20260625212656",
+     "RESOLUTION_RANGE",
+     "0.66 m"
+    ],
+    [
+     "CAPELLA_C18_SM_SLC_HH_20260625212652_20260625212656",
+     "RESOLUTION_AZIMUTH",
+     "1.27 m"
+    ]
+   ]
+  },
+  {
+   "id": "resolution-004",
+   "category": "resolution",
+   "question": "What are the range and azimuth resolutions of Capella scene CAPELLA_C18_SS_SLC_HH_20260625212225_20260625212241?",
+   "triples": [
+    [
+     "CAPELLA_C18_SS_SLC_HH_20260625212225_20260625212241",
+     "RESOLUTION_RANGE",
+     "0.44 m"
+    ],
+    [
+     "CAPELLA_C18_SS_SLC_HH_20260625212225_20260625212241",
+     "RESOLUTION_AZIMUTH",
+     "0.32 m"
+    ]
+   ]
+  },
+  {
+   "id": "resolution-005",
+   "category": "resolution",
+   "question": "What are the range and azimuth resolutions of Capella scene CAPELLA_C20_SP_SLC_HH_20260825064726_20260825064753?",
+   "triples": [
+    [
+     "CAPELLA_C20_SP_SLC_HH_20260825064726_20260825064753",
+     "RESOLUTION_RANGE",
+     "0.27 m"
+    ],
+    [
+     "CAPELLA_C20_SP_SLC_HH_20260825064726_20260825064753",
+     "RESOLUTION_AZIMUTH",
+     "0.05 m"
+    ]
+   ]
+  },
+  {
+   "id": "resolution-006",
+   "category": "resolution",
+   "question": "What are the range and azimuth resolutions of Capella scene CAPELLA_C20_SS_SLC_HH_20260627074032_20260627074047?",
+   "triples": [
+    [
+     "CAPELLA_C20_SS_SLC_HH_20260627074032_20260627074047",
+     "RESOLUTION_RANGE",
+     "0.44 m"
+    ],
+    [
+     "CAPELLA_C20_SS_SLC_HH_20260627074032_20260627074047",
+     "RESOLUTION_AZIMUTH",
+     "0.34 m"
+    ]
+   ]
+  },
+  {
+   "id": "time-001",
+   "category": "time",
+   "question": "When, in UTC, did the acquisition of Capella scene CAPELLA_C18_SM_SLC_HH_20260625212652_20260625212656 start?",
+   "triples": [
+    [
+     "CAPELLA_C18_SM_SLC_HH_20260625212652_20260625212656#acquisition",
+     "STARTS_AT",
+     "2026-06-25T21:26:52.102942Z"
+    ]
+   ]
+  },
+  {
+   "id": "time-002",
+   "category": "time",
+   "question": "When, in UTC, did the acquisition of ICEYE scene ICEYE_6M6S6S_20260912T072653Z_10487818_X72_SLEDP start?",
+   "triples": [
+    [
+     "ICEYE_6M6S6S_20260912T072653Z_10487818_X72_SLEDP#acquisition",
+     "STARTS_AT",
+     "2026-09-12T07:26:53.562Z"
+    ]
+   ]
+  },
+  {
+   "id": "time-003",
+   "category": "time",
+   "question": "When, in UTC, did the acquisition of Capella scene CAPELLA_C18_SS_SLC_HH_20260625212225_20260625212241 start?",
+   "triples": [
+    [
+     "CAPELLA_C18_SS_SLC_HH_20260625212225_20260625212241#acquisition",
+     "STARTS_AT",
+     "2026-06-25T21:22:25.760197Z"
+    ]
+   ]
+  },
+  {
+   "id": "time-004",
+   "category": "time",
+   "question": "When, in UTC, did the acquisition of ICEYE scene ICEYE_9S31JY_20251104T215427Z_6901406_X49_SC start?",
+   "triples": [
+    [
+     "ICEYE_9S31JY_20251104T215427Z_6901406_X49_SC#acquisition",
+     "STARTS_AT",
+     "2025-11-04T21:54:27.829Z"
+    ]
+   ]
+  },
+  {
+   "id": "time-005",
+   "category": "time",
+   "question": "When, in UTC, did the acquisition of Capella scene CAPELLA_C20_SP_SLC_HH_20260825064726_20260825064753 start?",
+   "triples": [
+    [
+     "CAPELLA_C20_SP_SLC_HH_20260825064726_20260825064753#acquisition",
+     "STARTS_AT",
+     "2026-08-25T06:47:26.289079Z"
+    ]
+   ]
+  },
+  {
+   "id": "time-006",
+   "category": "time",
+   "question": "When, in UTC, did the acquisition of ICEYE scene ICEYE_C1NU88_20251113T083608Z_7080355_X55_SLH2L start?",
+   "triples": [
+    [
+     "ICEYE_C1NU88_20251113T083608Z_7080355_X55_SLH2L#acquisition",
+     "STARTS_AT",
+     "2025-11-13T08:36:08.683Z"
+    ]
+   ]
+  },
+  {
+   "id": "time-007",
+   "category": "time",
+   "question": "When, in UTC, did the acquisition of Capella scene CAPELLA_C20_SS_SLC_HH_20260627074032_20260627074047 start?",
+   "triples": [
+    [
+     "CAPELLA_C20_SS_SLC_HH_20260627074032_20260627074047#acquisition",
+     "STARTS_AT",
+     "2026-06-27T07:40:32.804071Z"
+    ]
+   ]
+  },
+  {
+   "id": "time-008",
+   "category": "time",
+   "question": "When, in UTC, did the acquisition of ICEYE scene ICEYE_GFH1JM_20240504T154336Z_4057645_X13_SLED start?",
+   "triples": [
+    [
+     "ICEYE_GFH1JM_20240504T154336Z_4057645_X13_SLED#acquisition",
+     "STARTS_AT",
+     "2024-05-04T15:43:36.16Z"
+    ]
+   ]
+  },
+  {
+   "id": "mission-001",
+   "category": "mission",
+   "question": "Which constellation or mission is the satellite capella-13 part of?",
+   "triples": [
+    [
+     "capella-13",
+     "PART_OF",
+     "capella"
+    ]
+   ]
+  },
+  {
+   "id": "mission-002",
+   "category": "mission",
+   "question": "Which constellation or mission is the satellite iceye-x11 part of?",
+   "triples": [
+    [
+     "iceye-x11",
+     "PART_OF",
+     "iceye"
+    ]
+   ]
+  },
+  {
+   "id": "mission-003",
+   "category": "mission",
+   "question": "Which constellation or mission is the satellite sentinel-1b part of?",
+   "triples": [
+    [
+     "sentinel-1b",
+     "PART_OF",
+     "sentinel-1"
+    ]
+   ]
+  },
+  {
+   "id": "mission-004",
+   "category": "mission",
+   "question": "Which constellation or mission is the satellite umbra-05 part of?",
+   "triples": [
+    [
+     "umbra-05",
+     "PART_OF",
+     "umbra"
+    ]
+   ]
+  },
+  {
+   "id": "mission-005",
+   "category": "mission",
+   "question": "Which constellation or mission is the satellite capella-15 part of?",
+   "triples": [
+    [
+     "capella-15",
+     "PART_OF",
+     "capella"
+    ]
+   ]
+  },
+  {
+   "id": "mission-006",
+   "category": "mission",
+   "question": "Which constellation or mission is the satellite iceye-x13 part of?",
+   "triples": [
+    [
+     "iceye-x13",
+     "PART_OF",
+     "iceye"
+    ]
+   ]
+  },
+  {
+   "id": "mission-007",
+   "category": "mission",
+   "question": "Which constellation or mission is the satellite umbra-07 part of?",
+   "triples": [
+    [
+     "umbra-07",
+     "PART_OF",
+     "umbra"
+    ]
+   ]
+  },
+  {
+   "id": "mission-008",
+   "category": "mission",
+   "question": "Which constellation or mission is the satellite capella-18 part of?",
+   "triples": [
+    [
+     "capella-18",
+     "PART_OF",
+     "capella"
+    ]
+   ]
+  },
+  {
+   "id": "aggregate-001",
+   "category": "aggregate",
+   "question": "Which satellites make up the Umbra constellation?",
+   "triples": [
+    [
+     "umbra-05",
+     "PART_OF",
+     "umbra"
+    ],
+    [
+     "umbra-07",
+     "PART_OF",
+     "umbra"
+    ],
+    [
+     "umbra-08",
+     "PART_OF",
+     "umbra"
+    ],
+    [
+     "umbra-09",
+     "PART_OF",
+     "umbra"
+    ]
+   ]
+  },
+  {
+   "id": "aggregate-002",
+   "category": "aggregate",
+   "question": "Which satellites make up the Capella constellation?",
+   "triples": [
+    [
+     "capella-13",
+     "PART_OF",
+     "capella"
+    ],
+    [
+     "capella-15",
+     "PART_OF",
+     "capella"
+    ],
+    [
+     "capella-18",
+     "PART_OF",
+     "capella"
+    ],
+    [
+     "capella-20",
+     "PART_OF",
+     "capella"
+    ],
+    [
+     "capella-21",
+     "PART_OF",
+     "capella"
+    ]
+   ]
+  },
+  {
+   "id": "aggregate-003",
+   "category": "aggregate",
+   "question": "Which acquisitions did the NISAR satellite make?",
+   "triples": [
+    [
+     "NISAR_L1_PR_RSLC_010_164_D_076_2005_QPDH_A_20260120T140558_20260120T140633_X05010_N_F_J_001#acquisition",
+     "ACQUIRED_BY",
+     "nisar"
+    ],
+    [
+     "NISAR_L1_PR_RSLC_010_164_D_077_2005_QPDH_A_20260120T140632_20260120T140648_X05010_N_P_J_001#acquisition",
+     "ACQUIRED_BY",
+     "nisar"
+    ],
+    [
+     "NISAR_L2_PR_GCOV_037_170_D_055_0005_NASV_A_20261210T235326_20261210T235351_P05036_N_P_J_001#acquisition",
+     "ACQUIRED_BY",
+     "nisar"
+    ],
+    [
+     "NISAR_L2_PR_GCOV_037_170_D_056_0005_NASV_A_20261210T235350_20261210T235427_P05036_N_F_J_001#acquisition",
+     "ACQUIRED_BY",
+     "nisar"
+    ],
+    [
+     "NISAR_L2_PR_GSLC_037_170_D_055_0005_NASV_A_20261210T235326_20261210T235351_P05036_N_P_J_001#acquisition",
+     "ACQUIRED_BY",
+     "nisar"
+    ],
+    [
+     "NISAR_L2_PR_GSLC_037_170_D_056_0005_NASV_A_20261210T235350_20261210T235427_P05036_N_F_J_001#acquisition",
+     "ACQUIRED_BY",
+     "nisar"
+    ]
+   ]
+  },
+  {
+   "id": "aggregate-004",
+   "category": "aggregate",
+   "question": "Which acquisitions were made in ScanSAR mode?",
+   "triples": [
+    [
+     "ICEYE_67Z6P0_20260818T063421Z_10334436_X49_SCW#acquisition",
+     "IN_MODE",
+     "ScanSAR"
+    ],
+    [
+     "ICEYE_9S31JY_20251104T215427Z_6901406_X49_SC#acquisition",
+     "IN_MODE",
+     "ScanSAR"
+    ]
+   ]
+  },
+  {
+   "id": "aggregate-005",
+   "category": "aggregate",
+   "question": "Which products are GCOV products?",
+   "triples": [
+    [
+     "NISAR_L2_PR_GCOV_037_170_D_055_0005_NASV_A_20261210T235326_20261210T235351_P05036_N_P_J_001",
+     "HAS_PRODUCT_TYPE",
+     "GCOV"
+    ],
+    [
+     "NISAR_L2_PR_GCOV_037_170_D_056_0005_NASV_A_20261210T235350_20261210T235427_P05036_N_F_J_001",
+     "HAS_PRODUCT_TYPE",
+     "GCOV"
+    ]
+   ]
+  },
+  {
+   "id": "aggregate-006",
+   "category": "aggregate",
+   "question": "Which acquisitions were made in L-band?",
+   "triples": [
+    [
+     "NISAR_L1_PR_RSLC_010_164_D_076_2005_QPDH_A_20260120T140558_20260120T140633_X05010_N_F_J_001#acquisition",
+     "IN_BAND",
+     "L-band"
+    ],
+    [
+     "NISAR_L1_PR_RSLC_010_164_D_077_2005_QPDH_A_20260120T140632_20260120T140648_X05010_N_P_J_001#acquisition",
+     "IN_BAND",
+     "L-band"
+    ],
+    [
+     "NISAR_L2_PR_GCOV_037_170_D_055_0005_NASV_A_20261210T235326_20261210T235351_P05036_N_P_J_001#acquisition",
+     "IN_BAND",
+     "L-band"
+    ],
+    [
+     "NISAR_L2_PR_GCOV_037_170_D_056_0005_NASV_A_20261210T235350_20261210T235427_P05036_N_F_J_001#acquisition",
+     "IN_BAND",
+     "L-band"
+    ],
+    [
+     "NISAR_L2_PR_GSLC_037_170_D_055_0005_NASV_A_20261210T235326_20261210T235351_P05036_N_P_J_001#acquisition",
+     "IN_BAND",
+     "L-band"
+    ],
+    [
+     "NISAR_L2_PR_GSLC_037_170_D_056_0005_NASV_A_20261210T235350_20261210T235427_P05036_N_F_J_001#acquisition",
+     "IN_BAND",
+     "L-band"
+    ]
+   ]
+  }
+ ]
+}

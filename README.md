@@ -39,13 +39,13 @@ v0.2.0 is early and the API may change. It ships SAR ontology release `v2`; the 
 | Cited context | `context()` gives Juuri's retrieved facts as prompt text, citing each scene by ID and UTC acquisition time |
 | Grounding checks | `verify()` adds SAR rules to Juuri's check, so a claim the store's metadata contradicts is flagged with cited evidence |
 | Conflicts | `conflicts()` finds contradicting specs across sources, such as two incidence ranges for one mode, without Juuri's false alarms for equal values written differently |
+| Benchmark | `jusar.bench`: 110 gold questions over real Capella, ICEYE, Umbra, NISAR and Sentinel-1 metadata, scored with Juuri's `evaluate()`; `python -m jusar.bench` |
 | Reader interface | A new metadata format is one `Reader` subclass. `SceneBuilder` gives every reader the same scene shape |
 | Text extraction | `ingest_text()` extracts facts from papers, mission handbooks and event reports with an LLM and SAR-tuned prompts, checked against the SAR ontology |
 | EO ontology import | `load_turtle()` and `load_shacl()` layer existing OWL/Turtle ontologies and SHACL shapes on top of `sar` |
 
 Not built yet:
 
-- cited answers, grounding checks and the SAR benchmark (group E);
 - reasoner plugins (group F);
 - Turtle/GeoSPARQL and GeoJSON export (group G).
 
@@ -542,6 +542,38 @@ js.query(kg, {"op": "match", "patterns": [{"subject": "?scene", "predicate": "IN
 - **What `ask()` sends:** Juuri's own question-to-query prompt for the store's schema, plus a SAR block inserted before its "Worked examples." section. The block lists the SAR ops, the stored AOI names, the date rules ("March 2026" is `2026-03-01` to `2026-03-31`) and the filter syntax. The block is in `jusar/prompts/sar_query.txt`. If Juuri's prompt changes shape, `ask()` raises `QueryPromptError`, so a prompt without the SAR ops is never sent.
 - **Plugins:** `js.register_op(SarOp(name, keys, run, prompt))` adds an op to both `query()` and the `ask()` prompt, e.g. for a reasoner plugin.
 - **Not tested with a real model yet.** The tests use a fake LLM. They check the prompt and that whatever query comes back runs, but not how well a real model picks the SAR ops.
+
+## Benchmark
+
+`jusar.bench` is a gold question set over real SAR metadata, scored with Juuri's `kg.evaluate()`:
+
+```bash
+python -m jusar.bench --model nomic-embed-text       # needs Ollama
+python -m jusar.bench --baseline                     # no model: character trigrams
+python -m jusar.bench --baseline --tokens 500 --category orbit --json bench.json
+python -m jusar.bench --list
+```
+```python
+from jusar import bench
+result = bench.run(js.OllamaEmbedder("nomic-embed-text"), tokens=2000)
+print(result.summary())
+result.to_dict()            # every metric, overall, per category and per case
+```
+
+- **Corpus:** 39 scenes and 672 facts, shipped in the package under `jusar/bench/corpus`. There are 12 Capella, 14 ICEYE and 6 Umbra STAC Items (CC BY 4.0: Capella Space Open Data, ICEYE SAR Open Data, Umbra Open SAR Data), 6 NISAR granules from NASA CMR (courtesy of NASA/JPL-Caltech and ISRO), and one Sentinel-1B SAFE product (contains modified Copernicus Sentinel data [2021]). `corpus/sources.json` lists the catalogs and licences.
+- **Gold set:** 110 questions in `jusar/bench/gold.json`, in 12 categories: mode, band, polarization, orbit, platform, product type, track, incidence, resolution, time, mission and aggregate. Each question lists the facts a good retrieval returns. Every gold fact is one the readers state for the corpus, so a miss is retrieval's fault, not ingest's.
+- **Metrics:** Juuri's hit rate, coverage, precision, MRR and context coverage, plus context coverage with juSAR's citations (`to_context()`), and a table by category. `run()` passes `seeds`, `hops`, `expand`, `direction` and `min_score` to `retrieve()`, and `kg=` scores a store you built.
+
+No-model baseline (`--baseline`, default retrieval settings). It matches the question's characters only, so treat it as a floor, not a result:
+
+| Token budget | Hit rate | MRR | Context coverage, Juuri | Context coverage, juSAR citations |
+|---|---|---|---|---|
+| 300 | 0.98 | 0.22 | 0.29 | 0.38 |
+| 500 | 0.98 | 0.22 | 0.45 | 0.73 |
+| 1000 | 0.98 | 0.22 | 0.88 | 0.96 |
+| 2000 | 0.98 | 0.22 | 0.97 | 0.97 |
+
+Retrieval expands to about 130 facts per question by default, so the hit rate is high and precision is 0.01. The useful numbers are MRR and context coverage at small budgets. juSAR's citations name the scene and time instead of a file path, so more gold facts fit in the same budget. No real embedding model has been run on it yet.
 
 ## Commercial and new missions
 

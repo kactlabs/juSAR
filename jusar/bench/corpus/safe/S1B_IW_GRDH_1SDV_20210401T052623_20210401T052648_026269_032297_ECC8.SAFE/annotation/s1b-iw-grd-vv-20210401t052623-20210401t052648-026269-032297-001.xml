@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<product>
+  <adsHeader>
+    <missionId>S1B</missionId>
+    <productType>GRD</productType>
+    <polarisation>VV</polarisation>
+    <mode>IW</mode>
+    <swath>IW</swath>
+    <startTime>2021-04-01T05:26:23.794457</startTime>
+    <stopTime>2021-04-01T05:26:48.793373</stopTime>
+    <absoluteOrbitNumber>26269</absoluteOrbitNumber>
+    <missionDataTakeId>205463</missionDataTakeId>
+    <imageNumber>001</imageNumber>
+  </adsHeader>
+  <generalAnnotation>
+    <productInformation>
+      <pass>Descending</pass>
+      <timelinessCategory>NRT-3h</timelinessCategory>
+      <platformHeading>-1.656512198343102e+02</platformHeading>
+      <projection>Ground Range</projection>
+      <rangeSamplingRate>6.434523812571428e+07</rangeSamplingRate>
+      <radarFrequency>5.405000454334350e+09</radarFrequency>
+      <azimuthSteeringRate>1.590368784000000e+00</azimuthSteeringRate>
+    </productInformation>
+  </generalAnnotation>
+  <imageAnnotation>
+    <imageInformation>
+      <productFirstLineUtcTime>2021-04-01T05:26:23.794457</productFirstLineUtcTime>
+      <productLastLineUtcTime>2021-04-01T05:26:48.793373</productLastLineUtcTime>
+      <rangePixelSpacing>1.000000e+01</rangePixelSpacing>
+      <azimuthPixelSpacing>1.000000e+01</azimuthPixelSpacing>
+      <incidenceAngleMidSwath>3.892921583041158e+01</incidenceAngleMidSwath>
+    </imageInformation>
+  </imageAnnotation>
+</product>

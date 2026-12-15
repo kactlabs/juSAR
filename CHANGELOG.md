@@ -49,6 +49,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `"filters"` on Juuri `match` and `instances` queries: spatial, time and range filters, applied before
   the query's `limit`.
 - `register_op()` and `SarOp` add an op to both `query()` and the `ask()` prompt.
+- `jusar.bench`, a SAR gold question set and retrieval benchmark (FR-E4). The package ships a corpus of
+  real metadata: Capella, ICEYE and Umbra STAC Items (CC BY 4.0), NISAR UMM-G granules and one
+  Sentinel-1 SAFE product, 39 scenes and 672 facts, with sources and attribution in `corpus/sources.json`.
+  `gold.json` has 110 questions in 12 categories, each with the facts a good retrieval returns. `run()`
+  scores an embedder with Juuri's `evaluate()`, adds context coverage with juSAR citations and a table by
+  category, and `to_dict()` gives every metric. `TrigramEmbedder` is a no-model baseline. From a shell:
+  `python -m jusar.bench --model nomic-embed-text` or `--baseline`.
 - `conflicts(kg)` finds contradicting specs across sources, such as two incidence ranges for one mode (FR-E3).
   It is Juuri's conflict check with `IN_BAND`, `ON_TRACK` and `HAS_PRODUCT_TYPE` also treated as
   single-valued, and without Juuri's false conflicts for equal values written differently: quantities in
